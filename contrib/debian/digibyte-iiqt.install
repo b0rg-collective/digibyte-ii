@@ -1,0 +1,6 @@
+usr/local/bin/digibyte-iiqt usr/bin/
+share/pixmaps/digibyte32.xpm usr/share/pixmaps
+share/pixmaps/digibyte16.xpm usr/share/pixmaps
+share/pixmaps/digibyte128.png usr/share/pixmaps
+debian/digibyte-iiqt.desktop usr/share/applications
+debian/digibyte-iiqt.protocol usr/share/kde4/services/

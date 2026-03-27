@@ -1,0 +1,20 @@
+Package: digibyte-iitx
+Source: digibyte
+Version: 0.14.1-trusty4
+Architecture: amd64
+Maintainer: Matt Corallo <matt@mattcorallo.com>
+Installed-Size: 2065
+Depends: libc6 (>= 2.34), libgcc-s1 (>= 3.3.1), libstdc++6 (>= 13.1)
+Section: utils
+Priority: optional
+Homepage: https://dgb2.org/
+Description: peer-to-peer digital currency - standalone transaction tool
+ DigiByte-II is a free open source peer-to-peer electronic cash system that
+ is completely decentralized, without the need for a central server or
+ trusted parties.  Users hold the crypto keys to their own money and
+ transact directly with each other, with the help of a P2P network to
+ check for double-spending.
+ .
+ This package provides digibyte-iitx, a command-line transaction creation
+ tool which can be used without a digibyte-iid daemon.  Some means of
+ exchanging minimal transaction data with peers is still required.

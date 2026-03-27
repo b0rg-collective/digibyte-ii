@@ -1,0 +1,25 @@
+# It is not recommended to modify this file in-place, because it will
+# be overwritten during package upgrades. If you want to add further
+# options or overwrite existing ones then use
+# $ systemctl edit digibyted.service
+# See "man systemd.service" for details.
+
+# Note that almost all daemon options could be specified in
+# /etc/digibyte/digibyte-ii.conf
+
+[Unit]
+Description=DigiByte daemon
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/digibyte-iid -daemon -conf=/etc/digibyte/digibyte-ii.conf -pid=/run/digibyted/digibyte-iid.pid
+# Creates /run/digibyted owned by digibyte
+RuntimeDirectory=digibyted
+User=digibyte
+Type=forking
+PIDFile=/run/digibyted/digibyte-iid.pid
+Restart=on-failure
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

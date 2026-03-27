@@ -1,0 +1,10 @@
+72b848373f807d291107c8f94b078a9e  usr/bin/digibyte-iiqt
+12149e85321f6ba7f62b61ba26fc876c  usr/share/applications/digibyte-iiqt.desktop
+3c2b8f426da35869d8bdf53554cc994d  usr/share/doc/digibyte-iiqt/changelog.Debian.gz
+308a0cb4fe3a9dea7f016ea4c2d93046  usr/share/doc/digibyte-iiqt/copyright
+eca81b752995dd197ac3b16599f625f8  usr/share/kde4/services/digibyte-iiqt.protocol
+da05b51026252a37c107bb5a24eaad9b  usr/share/lintian/overrides/digibyte-iiqt
+cd1f0c97ed8ece3a94e159d6885c87af  usr/share/man/man1/digibyte-ii-qt.1.gz
+ba00c9e6ae9d9cd1bb270f6b654da445  usr/share/pixmaps/digibyte128.png
+3127416e98595cd2f6c05bc5fb87624b  usr/share/pixmaps/digibyte16.xpm
+6f6c2624bad53d02a1e660ee3ede57c0  usr/share/pixmaps/digibyte32.xpm

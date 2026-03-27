@@ -1,0 +1,19 @@
+Package: digibyte-iid
+Source: digibyte
+Version: 0.14.1-trusty4
+Architecture: amd64
+Maintainer: Matt Corallo <matt@mattcorallo.com>
+Installed-Size: 9940
+Depends: libc6 (>= 2.34), libevent-2.1-7t64 (>= 2.1.8-stable), libevent-pthreads-2.1-7t64 (>= 2.1.8-stable), libgcc-s1 (>= 3.3.1), libminiupnpc17 (>= 1.9.20140610), libnatpmp1t64 (>= 20150609), libsqlite3-0 (>= 3.14.0), libstdc++6 (>= 13.1), libzmq5 (>= 4.0.1+dfsg)
+Section: utils
+Priority: optional
+Homepage: https://dgb2.org/
+Description: peer-to-peer network based digital currency - daemon
+ DigiByte-II is a free open source peer-to-peer electronic cash system that
+ is completely decentralized, without the need for a central server or
+ trusted parties.  Users hold the crypto keys to their own money and
+ transact directly with each other, with the help of a P2P network to
+ check for double-spending.
+ .
+ This package provides the daemon, digibyte-iid, and the CLI tool
+ digibyte-iicli to interact with the daemon.

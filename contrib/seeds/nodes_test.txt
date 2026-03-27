@@ -1,0 +1,4 @@
+# DigiByte-II testnet seed sources
+# DNS-only bootstrap endpoints:
+seed01-testnet.dgb2.org:22026
+seed02-testnet.dgb2.org:22026

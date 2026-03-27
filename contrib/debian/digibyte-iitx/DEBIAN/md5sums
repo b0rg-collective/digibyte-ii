@@ -1,0 +1,5 @@
+858cce44420f5b77345fdf05842feafd  usr/bin/digibyte-iitx
+961dd0567b0c500183a1a52f0c00a68a  usr/share/bash-completion/completions/digibyte-iitx
+81f346cdd7df4856336705992ece63ef  usr/share/doc/digibyte-iitx/changelog.Debian.gz
+308a0cb4fe3a9dea7f016ea4c2d93046  usr/share/doc/digibyte-iitx/copyright
+a8280c37171cd73e650356029ad5cafd  usr/share/man/man1/digibyte-iitx.1.gz

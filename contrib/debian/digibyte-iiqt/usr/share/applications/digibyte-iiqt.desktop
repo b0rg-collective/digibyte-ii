@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Name=DigiByte-II Core
+Comment=Connect to the DigiByte-II P2P Network
+Comment[de]=Verbinde mit dem DigiByte-II peer-to-peer Netzwerk
+Comment[fr]=DigiByte-II, monnaie virtuelle cryptographique pair à pair
+Comment[tr]=DigiByte-II, eşten eşe kriptografik sanal para birimi
+Exec=digibyte-iiqt %u
+Terminal=false
+Type=Application
+Icon=digibyte128
+MimeType=x-scheme-handler/digibyte;
+Categories=Office;Finance;
+StartupWMClass=DigiByte-II-qt

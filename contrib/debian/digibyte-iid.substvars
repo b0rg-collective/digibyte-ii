@@ -1,0 +1,3 @@
+shlibs:Depends=libc6 (>= 2.34), libevent-2.1-7t64 (>= 2.1.8-stable), libevent-pthreads-2.1-7t64 (>= 2.1.8-stable), libgcc-s1 (>= 3.3.1), libminiupnpc17 (>= 1.9.20140610), libnatpmp1t64 (>= 20150609), libsqlite3-0 (>= 3.14.0), libstdc++6 (>= 13.1), libzmq5 (>= 4.0.1+dfsg)
+misc:Depends=
+misc:Pre-Depends=

@@ -1,0 +1,4 @@
+# DigiByte-II mainnet seed sources
+# DNS-only bootstrap endpoints:
+seed01.dgb2.org:22024
+seed02.dgb2.org:22024

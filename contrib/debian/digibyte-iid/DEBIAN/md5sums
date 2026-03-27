@@ -1,0 +1,10 @@
+9aff1d8fb4f23dfaf6788eb6312c273c  usr/bin/digibyte-iicli
+44b25a62b79b4daca9894fee681409bb  usr/bin/digibyte-iid
+06655230028c4a63514726b40e20679c  usr/share/bash-completion/completions/digibyte-iicli
+f75be2f7ee94b7db0782f37e5feea376  usr/share/bash-completion/completions/digibyte-iid
+3597d98569fa1d60d692b66128d8268a  usr/share/doc/digibyte-iid/changelog.Debian.gz
+308a0cb4fe3a9dea7f016ea4c2d93046  usr/share/doc/digibyte-iid/copyright
+d55eef0cc64ab98051c8be04a4ced97f  usr/share/doc/digibyte-iid/examples/digibyte.conf
+4c2349562fc1c43aba9afb1ddf9f2bf5  usr/share/lintian/overrides/digibyte-iid
+15f25330cc7c8fec7724fed505ed1051  usr/share/man/man1/digibyte-iicli.1.gz
+a2bdb1c5fd8a71510789ea218d09b455  usr/share/man/man1/digibyte-iid.1.gz

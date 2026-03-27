@@ -1,0 +1,7 @@
+digibyte-iid-dbgsym_0.14.1-trusty4_amd64.ddeb debug optional automatic=yes
+digibyte-iid_0.14.1-trusty4_amd64.deb utils optional
+digibyte-iiqt-dbgsym_0.14.1-trusty4_amd64.ddeb debug optional automatic=yes
+digibyte-iiqt_0.14.1-trusty4_amd64.deb utils optional
+digibyte-iitx-dbgsym_0.14.1-trusty4_amd64.ddeb debug optional automatic=yes
+digibyte-iitx_0.14.1-trusty4_amd64.deb utils optional
+digibyte_0.14.1-trusty4_amd64.buildinfo utils optional
