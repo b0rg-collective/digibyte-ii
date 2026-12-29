@@ -1833,7 +1833,52 @@ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
 
 bool IsAlgoActive(const CBlockIndex* pindexPrev, const Consensus::Params& consensus, int algo)
 {
-    return algo == ALGO_SHA256D;
+    if (algo == ALGO_SHA256D) {
+        return true;
+    }
+    if (algo == ALGO_SCRYPT) {
+        const int nHeight = pindexPrev ? pindexPrev->nHeight + 1 : 0;
+        return nHeight >= consensus.nAuxpowStartHeight;
+    }
+    return false;
+}
+
+bool CheckProofOfWork(const CBlockHeader& block, const Consensus::Params& params)
+{
+    // Standalone (non-AuxPoW) block: no chain ID requirement so existing SHA-256 miners
+    // and historical blocks keep validating unchanged.
+    if (!block.auxpow) {
+        if (block.IsAuxpow()) {
+            return error("%s : no auxpow on block with auxpow version", __func__);
+        }
+        if (!CheckProofOfWork(block.GetPoWAlgoHash(params), block.nBits, params)) {
+            return error("%s : non-AUX proof of work failed", __func__);
+        }
+        return true;
+    }
+
+    // AuxPoW (merge-mined) block
+    if (!block.IsAuxpow()) {
+        return error("%s : auxpow on block with non-auxpow version", __func__);
+    }
+    if (params.fStrictChainId && block.GetChainId() != params.nAuxpowChainId) {
+        return error("%s : auxpow block does not have our chain ID (got %d, expected %d, full nVersion 0x%08x)",
+                     __func__, block.GetChainId(), params.nAuxpowChainId, block.nVersion);
+    }
+    if (block.auxpow->getParentBlock().IsAuxpow()) {
+        return error("%s : auxpow parent block has auxpow version", __func__);
+    }
+    const int algo = block.GetAlgo();
+    if (algo != ALGO_SHA256D && algo != ALGO_SCRYPT) {
+        return error("%s : auxpow unsupported algorithm %d", __func__, algo);
+    }
+    if (!CheckProofOfWork(block.auxpow->getParentBlockPoWHash(algo), block.nBits, params)) {
+        return error("%s : AUX proof of work failed (algo=%s)", __func__, GetAlgoName(algo));
+    }
+    if (!block.auxpow->check(block.GetHash(), block.GetChainId(), params)) {
+        return error("%s : AUX POW merkle proof is not valid", __func__);
+    }
+    return true;
 }
 
 CoinsViews::CoinsViews(DBParams db_params, CoinsViewOptions options)
@@ -3814,7 +3859,7 @@ void ChainstateManager::ReceivedBlockTransactions(const CBlock& block, CBlockInd
 static bool CheckBlockHeader(const CBlockHeader& block, BlockValidationState& state, const Consensus::Params& consensusParams, bool fCheckPOW = true)
 {
     // Check proof of work matches claimed amount
-    if (fCheckPOW && !CheckProofOfWork(block.GetPoWAlgoHash(consensusParams), block.nBits, consensusParams))
+    if (fCheckPOW && !CheckProofOfWork(block, consensusParams))
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "high-hash", "proof of work failed");
 
     return true;
@@ -4008,7 +4053,7 @@ std::vector<unsigned char> ChainstateManager::GenerateCoinbaseCommitment(CBlock&
 bool HasValidProofOfWork(const std::vector<CBlockHeader>& headers, const Consensus::Params& consensusParams)
 {
     return std::all_of(headers.cbegin(), headers.cend(),
-            [&](const auto& header) { return CheckProofOfWork(header.GetPoWAlgoHash(consensusParams), header.nBits, consensusParams);});
+            [&](const auto& header) { return CheckProofOfWork(header, consensusParams);});
 }
 
 bool IsBlockMutated(const CBlock& block, bool check_witness_root)
@@ -4067,9 +4112,20 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
     assert(pindexPrev != nullptr);
     const int nHeight = pindexPrev->nHeight + 1;
 
-    // Check proof of work
+    // Check algorithm activation and AuxPoW activation height
     const Consensus::Params& consensusParams = chainman.GetConsensus();
     int algo = block.GetAlgo();
+    if (!IsAlgoActive(pindexPrev, consensusParams, algo)) {
+        return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-algo",
+                             strprintf("algorithm %s is not active at height %d", GetAlgoName(algo), nHeight));
+    }
+    if (block.IsAuxpow() && nHeight < consensusParams.nAuxpowStartHeight) {
+        return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-version-auxpow",
+                             strprintf("AuxPoW block rejected before activation height %d (got height %d)",
+                                       consensusParams.nAuxpowStartHeight, nHeight));
+    }
+
+    // Check proof of work
     unsigned int nBitsExpected = GetNextWorkRequired(pindexPrev, &block, consensusParams, algo);
     
     // Debug logging for early blocks before multi-algo activation (chain-specific)

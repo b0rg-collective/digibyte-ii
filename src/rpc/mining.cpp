@@ -18,6 +18,8 @@
 #include <node/context.h>
 #include <node/miner.h>
 #include <pow.h>
+#include <common/args.h>
+#include <rpc/auxpow_miner.h>
 #include <rpc/blockchain.h>
 #include <rpc/mining.h>
 #include <rpc/server.h>
@@ -1213,6 +1215,80 @@ static RPCHelpMan submitheader()
     };
 }
 
+static RPCHelpMan createauxblock()
+{
+    return RPCHelpMan{"createauxblock",
+        "\nCreates a new block and returns information required to merge-mine it.\n",
+        {
+            {"address", RPCArg::Type::STR, RPCArg::Optional::NO, "Payout address for the coinbase transaction"},
+            {"algo", RPCArg::Type::STR, RPCArg::Optional::OMITTED, "Mining algorithm (sha256d or scrypt; default from -miningalgo or sha256d)"},
+        },
+        RPCResult{
+            RPCResult::Type::OBJ, "", "",
+            {
+                {RPCResult::Type::STR_HEX, "hash", "hash of the created block"},
+                {RPCResult::Type::NUM, "chainid", "chain ID for this block"},
+                {RPCResult::Type::STR_HEX, "previousblockhash", "hash of the previous block"},
+                {RPCResult::Type::NUM, "coinbasevalue", "value of the block's coinbase"},
+                {RPCResult::Type::STR_HEX, "bits", "compressed target of the block"},
+                {RPCResult::Type::NUM, "height", "height of the block"},
+                {RPCResult::Type::STR, "algo", "mining algorithm (sha256d or scrypt)"},
+                {RPCResult::Type::STR_HEX, "target", "target in big-endian hex"},
+                {RPCResult::Type::STR_HEX, "_target", "target in reversed byte order"},
+            },
+        },
+        RPCExamples{
+            HelpExampleCli("createauxblock", "\"dgb21q...\"")
+            + HelpExampleCli("createauxblock", "\"dgb21q...\" \"scrypt\"")
+            + HelpExampleRpc("createauxblock", "\"dgb21q...\", \"sha256d\"")
+        },
+        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
+{
+    CTxDestination coinbaseScript = DecodeDestination(request.params[0].get_str());
+    if (!IsValidDestination(coinbaseScript)) {
+        throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Error: Invalid coinbase payout address");
+    }
+    const CScript scriptPubKey = GetScriptForDestination(coinbaseScript);
+
+    int algo = GetAlgoByName(gArgs.GetArg("-miningalgo", "sha256d"), ALGO_SHA256D);
+    if (!request.params[1].isNull()) {
+        std::string strAlgo = request.params[1].get_str();
+        if (strAlgo == "sha256") strAlgo = "sha256d";
+        algo = GetAlgoByName(strAlgo, ALGO_UNKNOWN);
+        if (algo == ALGO_UNKNOWN) {
+            throw JSONRPCError(RPC_INVALID_PARAMETER, strprintf("Unknown algorithm '%s' (use sha256d or scrypt)", strAlgo));
+        }
+    }
+
+    return AuxpowMiner::get().createAuxBlock(EnsureAnyNodeContext(request.context), scriptPubKey, algo);
+},
+    };
+}
+
+static RPCHelpMan submitauxblock()
+{
+    return RPCHelpMan{"submitauxblock",
+        "\nSubmits a solved auxpow for a block that was previously created by 'createauxblock'.\n",
+        {
+            {"hash", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "Hash of the block to submit"},
+            {"auxpow", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "Serialised auxpow found"},
+        },
+        RPCResult{
+            RPCResult::Type::BOOL, "", "whether the submitted block was correct"
+        },
+        RPCExamples{
+            HelpExampleCli("submitauxblock", "\"hash\" \"serialised auxpow\"")
+            + HelpExampleRpc("submitauxblock", "\"hash\", \"serialised auxpow\"")
+        },
+        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
+{
+    return AuxpowMiner::get().submitAuxBlock(EnsureAnyNodeContext(request.context),
+                                             request.params[0].get_str(),
+                                             request.params[1].get_str());
+},
+    };
+}
+
 void RegisterMiningRPCCommands(CRPCTable& t)
 {
     static const CRPCCommand commands[]{
@@ -1223,6 +1299,8 @@ void RegisterMiningRPCCommands(CRPCTable& t)
         {"mining", &getblocktemplate},
         {"mining", &submitblock},
         {"mining", &submitheader},
+        {"mining", &createauxblock},
+        {"mining", &submitauxblock},
 
         {"hidden", &generatetoaddress},
         {"hidden", &generatetodescriptor},

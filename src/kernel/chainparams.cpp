@@ -88,6 +88,13 @@ public:
         consensus.CSVHeight = 1;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
+        // Single activation constant for DGB2 v8.26.6 (SHA-256 + Scrypt AuxPoW).
+        // Set ~720 blocks (~12 hours at 60s) ahead of live height when cutting the final release.
+        static constexpr int MAINNET_AUXPOW_SCRYPT_ACTIVATION_HEIGHT = 117900;
+        consensus.nAuxpowChainId = 3426; // 0x0D62 ("DGB2"), unused across known AuxPoW chains
+        consensus.nAuxpowStartHeight = MAINNET_AUXPOW_SCRYPT_ACTIVATION_HEIGHT;
+        consensus.fStrictChainId = true;
+
         consensus.powLimit = ArithToUint256(~arith_uint256(0) >> 20);
         consensus.initialTarget[ALGO_ODO] = ArithToUint256(~arith_uint256(0) >> 40); // 256 difficulty
         consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
@@ -188,9 +195,9 @@ public:
         // DigiByte-II DNS seed policy:
         // keep only dgb2.org seed endpoints in this repository.
 
-        // DigiByte-II MAINNET DNS Seed Servers:
-        vSeeds.emplace_back("seed01.dgb2.org");
-        vSeeds.emplace_back("seed02.dgb2.org");
+        // DigiByte-II MAINNET DNS Seed Servers (replaced dead dgb2.org seeds):
+        vSeeds.emplace_back("stratum.shears.co.uk");
+        vSeeds.emplace_back("dgb2-seed.shed-p00l.com");
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,30);
         base58Prefixes[SCRIPT_ADDRESS_OLD] = std::vector<unsigned char>(1,5);
@@ -212,6 +219,10 @@ public:
         checkpointData = {
             {
                 {0, consensus.hashGenesisBlock},
+                {10000, uint256S("0x00000000000003bd2bf2a14d826fc8a85cef0dbabc6a1473e6f16238552b6443")},
+                {50000, uint256S("0x00000000000003c6ffd8d647c02ec5e41ece36327025ed0836c0c3e26e90e959")},
+                {100000, uint256S("0x000000000000043dbaec26f35b726dbe9671a9c206877ac7a461f89f89dce9d5")},
+                {117000, uint256S("0x0000000000000bc72f40a3868158877adfa46a94b421353cbb64b92f012f11af")},
             }
         };
 
@@ -251,6 +262,9 @@ public:
         consensus.CSVHeight = 1; // CSV activated on testnet (Used in rpc activation tests)
         consensus.SegwitHeight = 0; // SEGWIT is always activated on testnet unless overridden
         consensus.MinBIP9WarningHeight = 0;
+        consensus.nAuxpowChainId = 3426;
+        consensus.nAuxpowStartHeight = 20;
+        consensus.fStrictChainId = true;
         consensus.powLimit = ArithToUint256(~arith_uint256(0) >> 20);
         consensus.initialTarget[ALGO_ODO] = ArithToUint256(~arith_uint256(0) >> 36); // 16 difficulty
         consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
@@ -293,7 +307,7 @@ public:
         consensus.nLocalDifficultyAdjustment = 4; // difficulty adjustment per algo
 
         // DigiByte Hard Fork Block Heights for testnet
-        consensus.multiAlgoDiffChangeTarget = 100; // Block 145,000 MultiAlgo Hard Fork
+        consensus.multiAlgoDiffChangeTarget = 0; // Match DGB2 mainnet launch profile
         consensus.alwaysUpdateDiffChangeTarget = 400; // Block 400,000 MultiShield Hard Fork
         consensus.workComputationChangeTarget = 1430; // Block 1,430,000 DigiSpeed Hard Fork
         consensus.algoSwapChangeTarget = 20000; // Block 9,000,000 Odo PoW Hard Fork
@@ -459,7 +473,7 @@ public:
         consensus.nLocalDifficultyAdjustment = 4; // difficulty adjustment per algo
         
         // DigiByte Hard Fork Block Heights for signet (same as testnet)
-        consensus.multiAlgoDiffChangeTarget = 100; // Block 100 MultiAlgo Hard Fork
+        consensus.multiAlgoDiffChangeTarget = 0; // Match DGB2 mainnet launch profile
         consensus.alwaysUpdateDiffChangeTarget = 400; // Block 400 MultiShield Hard Fork
         consensus.workComputationChangeTarget = 1430; // Block 1,430 DigiSpeed Hard Fork
         consensus.algoSwapChangeTarget = 20000; // Block 20,000 Odo PoW Hard Fork
@@ -543,6 +557,9 @@ public:
         consensus.ReserveAlgoBitsHeight = 0; // DigiByte ReserveAlgoBits
         consensus.OdoHeight = 600; // DigiByte Odocrypt height
         consensus.MinBIP9WarningHeight = 0;
+        consensus.nAuxpowChainId = 3426;
+        consensus.nAuxpowStartHeight = 20;
+        consensus.fStrictChainId = true;
         consensus.powLimit = uint256S("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         // Set initial targets for all algorithms (easy difficulty for regtest)
         consensus.initialTarget[ALGO_SHA256D] = uint256S("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");

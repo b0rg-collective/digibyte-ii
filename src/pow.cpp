@@ -404,18 +404,20 @@ const CBlockIndex* GetLastBlockIndexForAlgo(const CBlockIndex* pindex, const Con
 
 const CBlockIndex* GetLastBlockIndexForAlgoFast(const CBlockIndex* pindex, const Consensus::Params& params, int algo)
 {
-    for (; pindex; pindex = pindex->lastAlgoBlocks[algo])
+    while (pindex)
     {
-        if (pindex->GetAlgo() != algo)
-            continue;
-        if (params.fPowAllowMinDifficultyBlocks &&
-            pindex->pprev &&
-            pindex->nTime > pindex->pprev->nTime + params.nTargetSpacing*2)
-        {
-            pindex = pindex->pprev;
-            continue;
+        if (pindex->GetAlgo() == algo) {
+            if (params.fPowAllowMinDifficultyBlocks &&
+                pindex->pprev &&
+                pindex->nTime > pindex->pprev->nTime + params.nTargetSpacing*2)
+            {
+                pindex = pindex->pprev;
+                continue;
+            }
+            return pindex;
         }
-        return pindex;
+        const CBlockIndex* next = pindex->lastAlgoBlocks[algo];
+        pindex = (next == pindex) ? pindex->pprev : next;
     }
 
     return nullptr;

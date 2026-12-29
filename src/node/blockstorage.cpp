@@ -153,7 +153,8 @@ bool BlockTreeDB::LoadBlockIndexGuts(const Consensus::Params& consensusParams, s
                 pindexNew->nStatus        = diskindex.nStatus;
                 pindexNew->nTx            = diskindex.nTx;
 
-                if (!CheckProofOfWork(pindexNew->GetBlockPoWHash(), pindexNew->nBits, consensusParams)) {
+                // AuxPoW headers do not store auxpow in CDiskBlockIndex; only verify non-AuxPoW PoW here.
+                if (!pindexNew->IsAuxpow() && !CheckProofOfWork(pindexNew->GetBlockPoWHash(), pindexNew->nBits, consensusParams)) {
                     return error("%s: CheckProofOfWork failed: %s", __func__, pindexNew->ToString());
                 }
 
@@ -1087,8 +1088,8 @@ bool BlockManager::ReadBlockFromDisk(CBlock& block, const FlatFilePos& pos) cons
         return error("%s: Deserialize or I/O error - %s at %s", __func__, e.what(), pos.ToString());
     }
 
-    // Check the header
-    if (!CheckProofOfWork(block.GetPoWAlgoHash(GetConsensus()), block.nBits, GetConsensus())) {
+    // Check the header (handles both standalone and AuxPoW blocks)
+    if (!CheckProofOfWork(block, GetConsensus())) {
         return error("ReadBlockFromDisk: Errors in block header at %s", pos.ToString());
     }
 
@@ -1109,6 +1110,33 @@ bool BlockManager::ReadBlockFromDisk(CBlock& block, const CBlockIndex& index) co
     }
     if (block.GetHash() != index.GetBlockHash()) {
         return error("ReadBlockFromDisk(CBlock&, CBlockIndex*): GetHash() doesn't match index for %s at %s",
+                     index.ToString(), block_pos.ToString());
+    }
+    return true;
+}
+
+bool BlockManager::ReadBlockHeaderFromDisk(CBlockHeader& block, const CBlockIndex& index) const
+{
+    const FlatFilePos block_pos{WITH_LOCK(cs_main, return index.GetBlockPos())};
+    block.SetNull();
+
+    CAutoFile filein{OpenBlockFile(block_pos, true)};
+    if (filein.IsNull()) {
+        return error("ReadBlockHeaderFromDisk: OpenBlockFile failed for %s", block_pos.ToString());
+    }
+
+    try {
+        filein >> block;
+    } catch (const std::exception& e) {
+        return error("%s: Deserialize or I/O error - %s at %s", __func__, e.what(), block_pos.ToString());
+    }
+
+    if (!CheckProofOfWork(block, GetConsensus())) {
+        return error("ReadBlockHeaderFromDisk: Errors in block header at %s", block_pos.ToString());
+    }
+
+    if (block.GetHash() != index.GetBlockHash()) {
+        return error("ReadBlockHeaderFromDisk: GetHash() doesn't match index for %s at %s",
                      index.ToString(), block_pos.ToString());
     }
     return true;

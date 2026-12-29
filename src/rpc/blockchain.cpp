@@ -194,7 +194,14 @@ UniValue blockToJSON(node::BlockManager& blockman, const CBlock& block, const CB
     int algo = block.GetAlgo();
     result.pushKV("pow_algo_id", algo);
     result.pushKV("pow_algo", GetAlgoName(algo));
-    result.pushKV("pow_hash", block.GetPoWAlgoHash(Params().GetConsensus()).GetHex());
+    result.pushKV("pow_hash", (block.auxpow ? block.auxpow->getParentBlockPoWHash(algo) : block.GetPoWAlgoHash(Params().GetConsensus())).GetHex());
+    if (block.auxpow) {
+        UniValue aux(UniValue::VOBJ);
+        aux.pushKV("chainid", block.GetChainId());
+        aux.pushKV("parentblockhash", block.auxpow->getParentBlockHash().GetHex());
+        aux.pushKV("parentpowhash", block.auxpow->getParentBlockPoWHash(algo).GetHex());
+        result.pushKV("auxpow", std::move(aux));
+    }
     UniValue txs(UniValue::VARR);
 
     switch (verbosity) {
@@ -606,8 +613,8 @@ static RPCHelpMan getblockheader()
 
     const CBlockIndex* pblockindex;
     const CBlockIndex* tip;
+    ChainstateManager& chainman = EnsureAnyChainman(request.context);
     {
-        ChainstateManager& chainman = EnsureAnyChainman(request.context);
         LOCK(cs_main);
         pblockindex = chainman.m_blockman.LookupBlockIndex(hash);
         tip = chainman.ActiveChain().Tip();
@@ -620,7 +627,7 @@ static RPCHelpMan getblockheader()
     if (!fVerbose)
     {
         DataStream ssBlock{};
-        ssBlock << pblockindex->GetBlockHeader();
+        ssBlock << pblockindex->GetBlockHeader(chainman.m_blockman);
         std::string strHex = HexStr(ssBlock);
         return strHex;
     }

@@ -883,12 +883,14 @@ RPCHelpMan gettransaction();
 RPCHelpMan abandontransaction();
 RPCHelpMan rescanblockchain();
 RPCHelpMan abortrescan();
+RPCHelpMan getauxblock();
 
 Span<const CRPCCommand> GetWalletRPCCommands()
 {
     static const CRPCCommand commands[]{
         {"rawtransactions", &fundrawtransaction},
         {"wallet", &abandontransaction},
+        {"mining", &getauxblock},
         {"wallet", &abortrescan},
         {"wallet", &addmultisigaddress},
         {"wallet", &backupwallet},

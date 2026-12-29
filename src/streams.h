@@ -7,6 +7,7 @@
 #define DIGIBYTE_STREAMS_H
 
 #include <serialize.h>
+#include <version.h>
 #include <span.h>
 #include <support/allocators/zeroafterfree.h>
 #include <util/overflow.h>
@@ -359,6 +360,18 @@ public:
         return *this;
     }
 };
+
+/* AuxPoW block header serialization includes a transaction which checks stream version. */
+template <typename Stream>
+inline int GetVersionOrProtocol(const Stream& s)
+{
+    return s.GetVersion();
+}
+template <>
+inline int GetVersionOrProtocol<DataStream>(const DataStream& s)
+{
+    return PROTOCOL_VERSION;
+}
 
 template <typename IStream>
 class BitStreamReader

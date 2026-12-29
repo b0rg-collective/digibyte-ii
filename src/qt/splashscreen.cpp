@@ -65,8 +65,11 @@ SplashScreen::SplashScreen(const NetworkStyle* networkStyle)
     QRect rGradient(QPoint(0,0), splashSize);
     pixPaint.fillRect(rGradient, gradient);
 
-    // draw the digibyte icon, expected size of PNG: 1024x1024
-    QRect rectIcon(QPoint(-150,-122), QSize(430,430));
+    // draw the DGB2 logo, expected size of PNG: 1024x1024.
+    // The B0RG logo fills the whole image, so draw it fully visible on the left
+    // side of the splash, clear of the title, version and copyright text on the
+    // right (that text starts at x = 254).
+    QRect rectIcon(QPoint(12,40), QSize(224,224));
 
     const QSize requiredSize(1024,1024);
     QPixmap icon(networkStyle->getAppIcon().pixmap(requiredSize));

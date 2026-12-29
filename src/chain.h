@@ -41,6 +41,8 @@ static constexpr int64_t TIMESTAMP_WINDOW = MAX_FUTURE_BLOCK_TIME;
  */
 static constexpr int64_t MAX_BLOCK_TIME_GAP = 90 * 60;
 
+namespace node { class BlockManager; }
+
 class CBlockFileInfo
 {
 public:
@@ -240,9 +242,9 @@ public:
         return ret;
     }
 
-    CBlockHeader GetBlockHeader() const
+    CPureBlockHeader GetPureHeader() const
     {
-        CBlockHeader block;
+        CPureBlockHeader block;
         block.nVersion = nVersion;
         if (pprev)
             block.hashPrevBlock = pprev->GetBlockHash();
@@ -251,6 +253,18 @@ public:
         block.nBits = nBits;
         block.nNonce = nNonce;
         return block;
+    }
+
+    CBlockHeader GetBlockHeader(const node::BlockManager& blockman) const;
+
+    inline bool IsAuxpow() const
+    {
+        return (nVersion & CPureBlockHeader::VERSION_AUXPOW) != 0;
+    }
+
+    inline int32_t GetChainId() const
+    {
+        return nVersion / CPureBlockHeader::VERSION_CHAIN_START;
     }
 
     uint256 GetBlockHash() const
@@ -262,7 +276,7 @@ public:
     //! DigiByte: Get block PoW hash based on algorithm
     uint256 GetBlockPoWHash() const
     {
-        CBlockHeader block = GetBlockHeader();
+        CBlockHeader block(GetPureHeader());
         return GetPoWAlgoHash(block);
     }
 
@@ -440,7 +454,7 @@ public:
 
     uint256 ConstructBlockHash() const
     {
-        CBlockHeader block;
+        CPureBlockHeader block;
         block.nVersion = nVersion;
         block.hashPrevBlock = hashPrev;
         block.hashMerkleRoot = hashMerkleRoot;

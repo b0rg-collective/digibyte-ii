@@ -450,6 +450,8 @@ libdigibyte_node_a_SOURCES = \
   rpc/blockchain.cpp \
   rpc/fees.cpp \
   rpc/mempool.cpp \
+  rpc/auxpow_miner.cpp \
+  rpc/auxpow_miner.h \
   rpc/mining.cpp \
   rpc/net.cpp \
   rpc/node.cpp \
@@ -518,6 +520,7 @@ libdigibyte_wallet_a_SOURCES = \
   wallet/rpc/signmessage.cpp \
   wallet/rpc/transactions.cpp \
   wallet/rpc/util.cpp \
+  wallet/rpc/auxpow.cpp \
   wallet/rpc/wallet.cpp \
   wallet/scriptpubkeyman.cpp \
   wallet/spend.cpp \
@@ -676,8 +679,12 @@ libdigibyte_consensus_a_SOURCES = \
   hash.cpp \
   hash.h \
   prevector.h \
+  auxpow.cpp \
+  auxpow.h \
   primitives/block.cpp \
   primitives/block.h \
+  primitives/pureheader.cpp \
+  primitives/pureheader.h \
   primitives/transaction.cpp \
   primitives/transaction.h \
   pubkey.cpp \
@@ -995,8 +1002,10 @@ libdigibytekernel_la_SOURCES = \
   policy/policy.cpp \
   policy/rbf.cpp \
   policy/settings.cpp \
+  auxpow.cpp \
   pow.cpp \
   primitives/block.cpp \
+  primitives/pureheader.cpp \
   primitives/transaction.cpp \
   pubkey.cpp \
   random.cpp \

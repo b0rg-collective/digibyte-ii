@@ -5,6 +5,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 #include <chain.h>
 #include <chainparams.h>
+#include <node/blockstorage.h>
 #include <validation.h>
 #include <tinyformat.h>
 #include <util/chaintype.h>
@@ -45,6 +46,26 @@ CBlockIndex::CBlockIndex(const CBlockHeader& block)
         // We can log this occurrence:
         LogPrintf("CBlockIndex ctor: ALGO_UNKNOWN in block version=0x%08x\n", block.nVersion);
     }
+}
+
+CBlockHeader CBlockIndex::GetBlockHeader(const node::BlockManager& blockman) const
+{
+    CBlockHeader block;
+    block.nVersion = nVersion;
+
+    if (block.IsAuxpow())
+    {
+        blockman.ReadBlockHeaderFromDisk(block, *this);
+        return block;
+    }
+
+    if (pprev)
+        block.hashPrevBlock = pprev->GetBlockHash();
+    block.hashMerkleRoot = hashMerkleRoot;
+    block.nTime = nTime;
+    block.nBits = nBits;
+    block.nNonce = nNonce;
+    return block;
 }
 
 std::string CBlockFileInfo::ToString() const
@@ -264,7 +285,7 @@ arith_uint256 GetBlockProofBase(const CBlockIndex& block)
 
 arith_uint256 GetBlockProof(const CBlockIndex& block)
 {
-    CBlockHeader header = block.GetBlockHeader();
+    CBlockHeader header(block.GetPureHeader());
     int nHeight = block.nHeight;
     const Consensus::Params& params = Params().GetConsensus();
 
@@ -300,7 +321,7 @@ arith_uint256 GetBlockProof(const CBlockIndex& block)
 
 arith_uint256 GetBlockProof(const CBlockIndex& block, int algo)
 {
-    CBlockHeader header = block.GetBlockHeader();
+    CBlockHeader header(block.GetPureHeader());
     int nHeight = block.nHeight;
     const Consensus::Params& params = Params().GetConsensus();
 

@@ -119,6 +119,10 @@ struct Params {
     BIP9Deployment vDeployments[MAX_VERSION_BITS_DEPLOYMENTS];
     /** Proof of work parameters */
     uint256 powLimit;
+    /** AuxPoW merge-mining parameters */
+    int nAuxpowChainId{3426};
+    int nAuxpowStartHeight{0};
+    bool fStrictChainId{true};
     std::map<int, uint256> initialTarget;
     bool fPowAllowMinDifficultyBlocks;
     bool fEasyPow;

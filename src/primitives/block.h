@@ -1,141 +1,58 @@
 // Copyright (c) 2009-2010 Satoshi Nakamoto
 // Copyright (c) 2009-2022 The Bitcoin Core developers
-// Copyright (c) 2014-2025 The DigiByte Core developers
+// Copyright (c) 2014-2026 The DigiByte-II Core developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 #ifndef DIGIBYTE_PRIMITIVES_BLOCK_H
 #define DIGIBYTE_PRIMITIVES_BLOCK_H
 
+#include <auxpow.h>
+#include <primitives/pureheader.h>
 #include <primitives/transaction.h>
 #include <serialize.h>
 #include <uint256.h>
 #include <util/time.h>
 
-namespace Consensus { struct Params; }
+#include <memory>
 
-enum { 
-    ALGO_UNKNOWN = -1,
-    ALGO_SHA256D  = 0,
-    ALGO_SCRYPT   = 1,
-    ALGO_GROESTL  = 2,
-    ALGO_SKEIN    = 3,
-    ALGO_QUBIT    = 4,
-    //ALGO_EQUIHASH = 5,
-    //ALGO_ETHASH   = 6,
-    ALGO_ODO      = 7,
-    NUM_ALGOS_IMPL };
-
-const int NUM_ALGOS = 5;
-
-enum {
-    // primary version
-    BLOCK_VERSION_DEFAULT        = 2, 
-
-    // algo
-    BLOCK_VERSION_ALGO           = (15 << 8),
-    BLOCK_VERSION_SCRYPT         = (0 << 8),
-    BLOCK_VERSION_SHA256D        = (2 << 8),
-    BLOCK_VERSION_GROESTL        = (4 << 8),
-    BLOCK_VERSION_SKEIN          = (6 << 8),
-    BLOCK_VERSION_QUBIT          = (8 << 8),
-    //BLOCK_VERSION_EQUIHASH       = (10 << 8),
-    //BLOCK_VERSION_ETHASH         = (12 << 8),
-    BLOCK_VERSION_ODO            = (14 << 8),
-};
-
-std::string GetAlgoName(int Algo);
-
-int GetAlgoByName(std::string strAlgo, int fallback);
-
-inline int GetVersionForAlgo(int algo)
-{
-    switch(algo)
-    {
-        case ALGO_SHA256D:
-            return BLOCK_VERSION_SHA256D;
-        case ALGO_SCRYPT:
-            return BLOCK_VERSION_SCRYPT;
-        case ALGO_GROESTL:
-            return BLOCK_VERSION_GROESTL;
-        case ALGO_SKEIN:
-            return BLOCK_VERSION_SKEIN;
-        case ALGO_QUBIT:
-            return BLOCK_VERSION_QUBIT;
-        //case ALGO_EQUIHASH:
-            //return BLOCK_VERSION_EQUIHASH;
-        //case ALGO_ETHASH:
-            //return BLOCK_VERSION_ETHASH;
-        case ALGO_ODO:
-            return BLOCK_VERSION_ODO;
-        default:
-            assert(false);
-            return 0;
-    }
-}
-
-uint32_t OdoKey(const Consensus::Params& params, uint32_t nTime);
-
-/** Nodes collect new transactions into a block, hash them into a hash tree,
- * and scan through nonce values to make the block's hash satisfy proof-of-work
- * requirements.  When they solve the proof-of-work, they broadcast the block
- * to everyone and the block is added to the block chain.  The first transaction
- * in the block is a special one that creates a new coin owned by the creator
- * of the block.
- */
-class CBlockHeader
+class CBlockHeader : public CPureBlockHeader
 {
 public:
-    // header
-    int32_t nVersion;
-    uint256 hashPrevBlock;
-    uint256 hashMerkleRoot;
-    uint32_t nTime;
-    uint32_t nBits;
-    uint32_t nNonce;
+    // auxpow (if this is a merge-mined block)
+    std::shared_ptr<CAuxPow> auxpow;
 
     CBlockHeader()
     {
         SetNull();
     }
 
-    SERIALIZE_METHODS(CBlockHeader, obj) { READWRITE(obj.nVersion, obj.hashPrevBlock, obj.hashMerkleRoot, obj.nTime, obj.nBits, obj.nNonce); }
+    explicit CBlockHeader(const CPureBlockHeader& pure)
+        : CPureBlockHeader(pure), auxpow(nullptr)
+    {}
+
+    SERIALIZE_METHODS(CBlockHeader, obj)
+    {
+        READWRITE(AsBase<CPureBlockHeader>(obj));
+
+        if (obj.IsAuxpow())
+        {
+            SER_READ(obj, obj.auxpow = std::make_shared<CAuxPow>());
+            assert(obj.auxpow != nullptr);
+            READWRITE(*obj.auxpow);
+        }
+        else
+        {
+            SER_READ(obj, obj.auxpow.reset());
+        }
+    }
 
     void SetNull()
     {
-        nVersion = 0;
-        hashPrevBlock.SetNull();
-        hashMerkleRoot.SetNull();
-        nTime = 0;
-        nBits = 0;
-        nNonce = 0;
+        CPureBlockHeader::SetNull();
+        auxpow.reset();
     }
 
-    bool IsNull() const
-    {
-        return (nBits == 0);
-    }
-
-    // Set Algo to use
-    inline void SetAlgo(int algo)
-    {
-        nVersion |= GetVersionForAlgo(algo);
-    }
-    
-    int GetAlgo() const;
-
-    uint256 GetHash() const;
-
-    uint256 GetPoWAlgoHash(const Consensus::Params& params) const;
-
-    NodeSeconds Time() const
-    {
-        return NodeSeconds{std::chrono::seconds{nTime}};
-    }
-
-    int64_t GetBlockTime() const
-    {
-        return (int64_t)nTime;
-    }
+    void SetAuxpow(std::unique_ptr<CAuxPow> apow);
 };
 
 
@@ -184,25 +101,15 @@ public:
         block.nTime          = nTime;
         block.nBits          = nBits;
         block.nNonce         = nNonce;
+        block.auxpow         = auxpow;
         return block;
     }
 
     std::string ToString(const Consensus::Params& params) const;
 };
 
-/** Describes a place in the block chain to another node such that if the
- * other node doesn't have the same branch, it can find a recent common trunk.
- * The further back it is, the further before the fork it may be.
- */
 struct CBlockLocator
 {
-    /** Historically CBlockLocator's version field has been written to network
-     * streams as the negotiated protocol version and to disk streams as the
-     * client version, but the value has never been used.
-     *
-     * Hard-code to the highest protocol version ever written to a network stream.
-     * SerParams can be used if the field requires any meaning in the future,
-     **/
     static constexpr int DUMMY_VERSION = 70016;
 
     std::vector<uint256> vHave;

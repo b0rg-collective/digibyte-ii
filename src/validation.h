@@ -115,6 +115,9 @@ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams);
 
 bool IsAlgoActive(const CBlockIndex* pindexPrev, const Consensus::Params& consensus, int algo);
 
+/** Check proof-of-work of a block header, taking AuxPoW and multi-algo into account. */
+bool CheckProofOfWork(const CBlockHeader& block, const Consensus::Params& params);
+
 bool FatalError(kernel::Notifications& notifications, BlockValidationState& state, const std::string& strMessage, const bilingual_str& userMessage = {});
 
 /** Guess verification progress (as a fraction between 0.0=genesis and 1.0=current tip). */
