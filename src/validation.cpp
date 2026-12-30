@@ -375,7 +375,8 @@ void Chainstate::MaybeUpdateMempoolForReorg(
                     return true;
                 }
                 const auto mempool_spend_height{m_chain.Tip()->nHeight + 1};
-                const int required_maturity = (coin.nHeight < m_chainman.GetConsensus().multiAlgoDiffChangeTarget) ? COINBASE_MATURITY : COINBASE_MATURITY_2;
+                const auto& cparams = m_chainman.GetConsensus();
+                const int required_maturity = (coin.nHeight >= cparams.nAuxpowStartHeight) ? cparams.nCoinbaseMaturityPostSplit : ((coin.nHeight < cparams.multiAlgoDiffChangeTarget) ? COINBASE_MATURITY : COINBASE_MATURITY_2);
                 if (coin.IsCoinBase() && mempool_spend_height - coin.nHeight < required_maturity) {
                     return true;
                 }
@@ -1042,7 +1043,10 @@ bool MemPoolAccept::PolicyScriptChecks(const ATMPArgs& args, Workspace& ws)
     const CTransaction& tx = *ws.m_ptx;
     TxValidationState& state = ws.m_state;
 
-    constexpr unsigned int scriptVerifyFlags = STANDARD_SCRIPT_VERIFY_FLAGS;
+    unsigned int scriptVerifyFlags = STANDARD_SCRIPT_VERIFY_FLAGS;
+    if (m_active_chainstate.m_chain.Height() + 1 >= m_active_chainstate.m_chainman.GetConsensus().nAuxpowStartHeight) {
+        scriptVerifyFlags |= SCRIPT_VERIFY_SIGHASH_FORKID;
+    }
 
     // Check input scripts and signatures.
     // This is done last to help prevent CPU exhaustion denial-of-service attacks.
@@ -1087,6 +1091,9 @@ bool MemPoolAccept::ConsensusScriptChecks(const ATMPArgs& args, Workspace& ws)
     // invalid blocks (using TestBlockValidity), however allowing such
     // transactions into the mempool can be exploited as a DoS attack.
     unsigned int currentBlockScriptVerifyFlags{GetBlockScriptFlags(*m_active_chainstate.m_chain.Tip(), m_active_chainstate.m_chainman)};
+    if (m_active_chainstate.m_chain.Height() + 1 >= m_active_chainstate.m_chainman.GetConsensus().nAuxpowStartHeight) {
+        currentBlockScriptVerifyFlags |= SCRIPT_VERIFY_SIGHASH_FORKID;
+    }
     if (!CheckInputsFromMempoolAndCache(tx, state, m_view, m_pool, currentBlockScriptVerifyFlags,
                                         ws.m_precomputed_txdata, m_active_chainstate.CoinsTip())) {
         LogPrintf("BUG! PLEASE REPORT THIS! CheckInputScripts failed against latest-block but not STANDARD flags %s, %s\n", hash.ToString(), state.ToString());
@@ -1755,16 +1762,25 @@ PackageMempoolAcceptResult ProcessNewPackage(Chainstate& active_chainstate, CTxM
 
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
 {
-    
+    // From the DG1 split height onward, block time drops 5x (150s -> 30s).
+    // Map post-split heights onto the equivalent 150s-block schedule so all
+    // reduction intervals (Period IV/V/VI) take 5x as many blocks (same wall-clock time),
+    // and scale the per-block reward to 1/5 so daily issuance is unchanged.
+    const int nSpeedup = (consensusParams.nPostSplitSpeedupFactor > 1) ? consensusParams.nPostSplitSpeedupFactor : 1;
+    const bool fPostSplit = (nSpeedup > 1 && consensusParams.nAuxpowStartHeight > 0 && nHeight >= consensusParams.nAuxpowStartHeight);
+    const int64_t nEffectiveHeight = fPostSplit
+        ? (static_cast<int64_t>(consensusParams.nAuxpowStartHeight) + (static_cast<int64_t>(nHeight) - consensusParams.nAuxpowStartHeight) / nSpeedup)
+        : static_cast<int64_t>(nHeight);
+
     CAmount nSubsidy = COIN;
 
-    if (nHeight < consensusParams.nDiffChangeTarget) { // < 67200
-        if (nHeight < 1440)
+    if (nEffectiveHeight < consensusParams.nDiffChangeTarget) { // < 67200
+        if (nEffectiveHeight < 1440)
         {
             // (Period I)
             nSubsidy = 72000 * COIN;
         }
-        else if (nHeight < 5760)
+        else if (nEffectiveHeight < 5760)
         {
             // (Period II)
             nSubsidy = 16000 * COIN;
@@ -1776,27 +1792,27 @@ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
             nSubsidy = 8000 * COIN;
         }
     }
-    else if (nHeight < consensusParams.alwaysUpdateDiffChangeTarget) // < 400000
+    else if (nEffectiveHeight < consensusParams.alwaysUpdateDiffChangeTarget) // < 400000
     {
         // (Period IV)
         nSubsidy = 8000 * COIN;
-        int blocks = nHeight - consensusParams.nDiffChangeTarget;
-        int weeks = (blocks / consensusParams.patchBlockRewardDuration) + 1;
+        int64_t blocks = nEffectiveHeight - consensusParams.nDiffChangeTarget;
+        int64_t weeks = (blocks / consensusParams.patchBlockRewardDuration) + 1;
 
-        // Decrease reward by 0.5% every 10080 blocks
-        for (int i = 0; i < weeks; i++)
+        // Decrease reward by 0.5% every 10080 effective blocks (50400 post-split DG1 blocks)
+        for (int64_t i = 0; i < weeks; i++)
         {
             nSubsidy -= (nSubsidy / 200);
         }
     }
-    else if (nHeight < consensusParams.workComputationChangeTarget) // < 1430000
+    else if (nEffectiveHeight < consensusParams.workComputationChangeTarget) // < 1430000
     {
         // (Period V)
         nSubsidy = 2459 * COIN;
-        int blocks = nHeight - consensusParams.alwaysUpdateDiffChangeTarget;
-        int weeks = (blocks / consensusParams.patchBlockRewardDuration2) + 1;
-        // decrease reward by 1% every month
-        for(int i = 0; i < weeks; i++)
+        int64_t blocks = nEffectiveHeight - consensusParams.alwaysUpdateDiffChangeTarget;
+        int64_t weeks = (blocks / consensusParams.patchBlockRewardDuration2) + 1;
+        // decrease reward by 1% every 80160 effective blocks (400800 post-split DG1 blocks)
+        for (int64_t i = 0; i < weeks; i++)
         {
             nSubsidy -= (nSubsidy / 100);
         }
@@ -1804,15 +1820,12 @@ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
     else // < ∞
     {
         // (Period VI)
-        // Hard Fork Point: 1.43M
-        // Subsidy at Hard Fork: 2157
+        // Hard Fork Point: 1.43M effective (6,668,000 DG1 at split=120,500)
+        // Subsidy at Hard Fork: 2157/2 (scaled 1/5 post-split)
         // Monthly Decay Factor: 98884/100000
-        // Last Block Number: 41668798
-        // Expected years after Hard Fork: 19.1395
         nSubsidy = 2157 * COIN / 2;
-        int64_t blocks = nHeight - consensusParams.workComputationChangeTarget;
+        int64_t blocks = nEffectiveHeight - consensusParams.workComputationChangeTarget;
         int64_t months = blocks * BLOCK_TIME_SECONDS / SECONDS_PER_MONTH;
-
 
         for (int64_t i = 0; i < months; i++)
         {
@@ -1821,11 +1834,14 @@ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
         }
     }
 
-    // Make sure the reward is at least 1 DGB
-    // ToDo: Remove this statement in a future release, along
-    // with a fixed supply curve.
+    // Apply the 1-coin-per-150s floor before dividing by nSpeedup so the time-based
+    // cutoff height is preserved identically.
     if (nSubsidy < COIN) {
         nSubsidy = 0;
+    }
+
+    if (fPostSplit) {
+        nSubsidy /= nSpeedup;
     }
 
     return nSubsidy;
@@ -2365,6 +2381,11 @@ static unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const Ch
     // Enforce BIP147 NULLDUMMY (activated simultaneously with segwit)
     if (DeploymentActiveAt(block_index, chainman, Consensus::DEPLOYMENT_SEGWIT)) {
         flags |= SCRIPT_VERIFY_NULLDUMMY;
+    }
+
+    // Enforce DG1 SIGHASH_FORKID replay protection from the split height onward
+    if (block_index.nHeight >= consensusparams.nAuxpowStartHeight) {
+        flags |= SCRIPT_VERIFY_SIGHASH_FORKID;
     }
 
     return flags;
@@ -4136,6 +4157,23 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
     
     if (block.nBits != nBitsExpected)
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-diffbits", "incorrect proof of work");
+
+    // Unconditional hard split checkpoint (wipe-out protection; cannot be disabled via -checkpoints=0)
+    if (consensusParams.nSplitCheckpointHeight > 0 && !consensusParams.hashSplitCheckpoint.IsNull()) {
+        if (nHeight == consensusParams.nSplitCheckpointHeight && block.GetHash() != consensusParams.hashSplitCheckpoint) {
+            return state.Invalid(BlockValidationResult::BLOCK_CHECKPOINT, "bad-split-checkpoint",
+                                 strprintf("block at split checkpoint height %d does not match expected hash %s",
+                                           nHeight, consensusParams.hashSplitCheckpoint.ToString()));
+        }
+        if (nHeight > consensusParams.nSplitCheckpointHeight) {
+            const CBlockIndex* pcp = pindexPrev->GetAncestor(consensusParams.nSplitCheckpointHeight);
+            if (!pcp || pcp->GetBlockHash() != consensusParams.hashSplitCheckpoint) {
+                return state.Invalid(BlockValidationResult::BLOCK_CHECKPOINT, "bad-fork-prior-to-split-checkpoint",
+                                     strprintf("fork does not descend from split checkpoint at height %d",
+                                               consensusParams.nSplitCheckpointHeight));
+            }
+        }
+    }
 
     // Check against checkpoints
     if (chainman.m_options.checkpoints_enabled) {

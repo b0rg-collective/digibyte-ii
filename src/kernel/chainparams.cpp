@@ -75,7 +75,7 @@ public:
         m_chain_type = ChainType::MAIN;
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
-        consensus.nSubsidyHalvingInterval = 8409600; // DigiByte halving interval
+        consensus.nSubsidyHalvingInterval = 8409600 * 5; // Scaled x5 for 30s post-split target
         // BIP16 and Taproot exceptions (script validation rules)
         consensus.script_flag_exceptions.emplace( // BIP16 exception
             uint256S("0x00000000000002dc756eebf4f49723ed8d30cc28a5f108eb94b1ba88ac4f9c22"), SCRIPT_VERIFY_NONE);
@@ -88,24 +88,27 @@ public:
         consensus.CSVHeight = 1;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        // Single activation constant for DGB2 v8.26.7 (SHA-256 + Scrypt AuxPoW).
-        // Moved from 117,900 (superseded v8.26.6) to 119,500 (~3.5 days out) to include
-        // Scrypt initial difficulty and 2-algo per-algo timing fixes.
-        static constexpr int MAINNET_AUXPOW_SCRYPT_ACTIVATION_HEIGHT = 119500;
-        consensus.nAuxpowChainId = 3426; // 0x0D62 ("DGB2"), unused across known AuxPoW chains
-        consensus.nAuxpowStartHeight = MAINNET_AUXPOW_SCRYPT_ACTIVATION_HEIGHT;
+        // Single split + activation constant for DigiByte One (DG1).
+        // Governs: SHA-256 + Scrypt AuxPoW activation, Scrypt algo activation,
+        // 2-algo 300s per-algo target spacing, per-algo difficulty reset at split,
+        // and SIGHASH_FORKID replay protection.
+        // TBD: confirm final mainnet split height with the user before release.
+        static constexpr int MAINNET_DG1_SPLIT_HEIGHT = 120500;
+        consensus.nAuxpowChainId = 3425; // 0x0D61 ("DG1"), unused across known AuxPoW chains
+        consensus.nAuxpowStartHeight = MAINNET_DG1_SPLIT_HEIGHT;
         consensus.fStrictChainId = true;
+        // TBD (wipe-out protection): fill with the real pre-split DGB2 block height
+        // (e.g. MAINNET_DG1_SPLIT_HEIGHT - 1) and block hash shortly before launch.
+        consensus.nSplitCheckpointHeight = 0;
+        consensus.hashSplitCheckpoint = uint256{};
 
         consensus.powLimit = ArithToUint256(~arith_uint256(0) >> 20);
         consensus.initialTarget[ALGO_ODO] = ArithToUint256(~arith_uint256(0) >> 40); // 256 difficulty
-        // Scrypt starting target at AuxPoW activation (height 119,500):
-        // ~0 >> 40 => compact 0x1c00ffff, expected hashes/block = 2^40 ~= 1.1e12.
-        // Sized for the initial merged-Scrypt hashrate of ~1.2 GH/s (0.6-1.4 GH/s):
-        // ~15 min/block at 1.2 GH/s and ~30 min/block at 0.6 GH/s, so the first
-        // 10 Scrypt blocks (all at this fixed target) take ~2.5-5 hours.
-        // V2 cannot lower difficulty before those 10 blocks, so a target set too
-        // high would stop Scrypt blocks entirely. Afterwards V2 drops the target
-        // toward 300s (target * 1.4 at most) or raises difficulty by up to 25%.
+        // Per-algo difficulty reset targets at DG1 split height (first 10 blocks per algo):
+        // ~0 >> 40 => compact 0x1c00ffff (diff 256, ~1.1e12 hashes/block):
+        // - SHA-256D: >4,000x drop from DGB2 difficulty; minable by small SHA-256 pools or Bitaxes.
+        // - Scrypt: sized for initial merged-Scrypt hashrate (~1.2 GH/s => ~15 min/block).
+        consensus.initialTarget[ALGO_SHA256D] = ArithToUint256(~arith_uint256(0) >> 40);
         consensus.initialTarget[ALGO_SCRYPT] = ArithToUint256(~arith_uint256(0) >> 40);
         consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
         consensus.nPowTargetSpacing = 60; // 60 seconds
@@ -116,8 +119,8 @@ public:
 
         // DigiByte Specific Consensus Code
         consensus.nOdoShapechangeInterval = 10*24*60*60; // 10 days
-        consensus.nRuleChangeActivationThreshold = 28224; // 28224 - 70% of 40320 blocks
-        consensus.nMinerConfirmationWindow = 40320; // nPowTargetTimespan / nPowTargetSpacing 40320 blocks main net - 1 week
+        consensus.nRuleChangeActivationThreshold = 28224 * 5; // 141120 - 70% of 201600 blocks (scaled x5 for 30s blocks)
+        consensus.nMinerConfirmationWindow = 40320 * 5; // 201600 blocks (scaled x5 for 30s blocks)
 
         // No delayed BIP9 warning window for this chain launch profile.
         consensus.MinBIP9WarningHeight = 0;
@@ -163,12 +166,16 @@ public:
         consensus.nMaxActualTimespanV3 = consensus.nAveragingTargetTimespan * (100 + consensus.nMaxAdjustDownV3) / 100;
         consensus.nMinActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 - consensus.nMaxAdjustUpV4) / 100;
         consensus.nMaxActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 + consensus.nMaxAdjustDownV4) / 100;
-        // From nAuxpowStartHeight (2 active algos: SHA-256 + Scrypt), double per-algo target spacing
-        // (150s -> 300s) so combined chain block time stays ~150s and daily issuance is unchanged.
-        consensus.multiAlgoTargetSpacingAuxpow = consensus.multiAlgoTargetSpacing * 2;
-        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingInterval * consensus.multiAlgoTargetSpacingAuxpow;
-        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100;
-        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100;
+        // From nAuxpowStartHeight (DG1 split: 30s combined target across 2 active algos SHA-256 + Scrypt):
+        // Each algo targets 60s (2 * 30s = 60s). Averaging window scales x5 (10 -> 50 blocks per algo)
+        // so the time-based smoothing window stays 3,000s (50 min) per algo.
+        consensus.nPostSplitSpeedupFactor = 5;
+        consensus.nCoinbaseMaturityPostSplit = 500; // 500 x 30s = 250 min (same real-time maturity as 100 x 150s)
+        consensus.nAveragingIntervalAuxpow = consensus.nAveragingInterval * consensus.nPostSplitSpeedupFactor; // 50 blocks/algo
+        consensus.multiAlgoTargetSpacingAuxpow = 60; // 60s per algo => 30s combined across SHA-256 + Scrypt
+        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingIntervalAuxpow * consensus.multiAlgoTargetSpacingAuxpow; // 3000s
+        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100; // 2400s
+        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100; // 4200s
 
         consensus.nLocalTargetAdjustment = 4; //target adjustment per algo
         consensus.nLocalDifficultyAdjustment = 4; //local difficulty adjustment
@@ -194,11 +201,11 @@ public:
          * The characters are rarely used upper ASCII, not valid as UTF-8, and produce
          * a large 32-bit integer with any alignment.
          */
-        pchMessageStart[0] = 0xfa;
-        pchMessageStart[1] = 0xc3;
-        pchMessageStart[2] = 0xb6;
-        pchMessageStart[3] = 0xda;
-        nDefaultPort = 22024;
+        pchMessageStart[0] = 0xd1;
+        pchMessageStart[1] = 0xa7;
+        pchMessageStart[2] = 0x9b;
+        pchMessageStart[3] = 0xe1;
+        nDefaultPort = 22124;
         nPruneAfterHeight = 100000;
         m_assumed_blockchain_size = 32;
         m_assumed_chain_state_size = 1;
@@ -211,9 +218,10 @@ public:
         // DigiByte-II DNS seed policy:
         // keep only dgb2.org seed endpoints in this repository.
 
-        // DigiByte-II MAINNET DNS Seed Servers (replaced dead dgb2.org seeds):
-        vSeeds.emplace_back("stratum.shears.co.uk");
-        vSeeds.emplace_back("dgb2-seed.shed-p00l.com");
+        // DigiByte One (DG1) MAINNET DNS Seed Servers:
+        // TBD: add DG1 DNS seed hostnames before mainnet launch, e.g.:
+        // vSeeds.emplace_back("dg1-seed.b0rgcoin.com");
+        vSeeds.clear();
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,30);
         base58Prefixes[SCRIPT_ADDRESS_OLD] = std::vector<unsigned char>(1,5);
@@ -239,6 +247,7 @@ public:
                 {50000, uint256S("0x00000000000003c6ffd8d647c02ec5e41ece36327025ed0836c0c3e26e90e959")},
                 {100000, uint256S("0x000000000000043dbaec26f35b726dbe9671a9c206877ac7a461f89f89dce9d5")},
                 {117000, uint256S("0x0000000000000bc72f40a3868158877adfa46a94b421353cbb64b92f012f11af")},
+                // TBD: add pre-split checkpoint (e.g. MAINNET_DG1_SPLIT_HEIGHT - 1) before launch
             }
         };
 
@@ -264,7 +273,7 @@ public:
  */
 class CTestNetParams : public CChainParams {
 public:
-    CTestNetParams() {
+    explicit CTestNetParams(const TestNetOptions& opts) {
         m_chain_type = ChainType::TESTNET;
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
@@ -278,18 +287,24 @@ public:
         consensus.CSVHeight = 1; // CSV activated on testnet (Used in rpc activation tests)
         consensus.SegwitHeight = 0; // SEGWIT is always activated on testnet unless overridden
         consensus.MinBIP9WarningHeight = 0;
-        consensus.nAuxpowChainId = 3426;
-        consensus.nAuxpowStartHeight = 20;
+        consensus.nAuxpowChainId = 3425;
+        consensus.nAuxpowStartHeight = opts.split_height.value_or(20);
         consensus.fStrictChainId = true;
+        if (opts.split_checkpoint) {
+            consensus.nSplitCheckpointHeight = opts.split_checkpoint->first;
+            consensus.hashSplitCheckpoint = opts.split_checkpoint->second;
+        }
         consensus.powLimit = ArithToUint256(~arith_uint256(0) >> 20);
         consensus.initialTarget[ALGO_ODO] = ArithToUint256(~arith_uint256(0) >> 36); // 16 difficulty
+        consensus.initialTarget[ALGO_SHA256D] = consensus.powLimit;
+        consensus.initialTarget[ALGO_SCRYPT] = consensus.powLimit;
         consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
         consensus.nPowTargetSpacing = 60;
         consensus.fPowAllowMinDifficultyBlocks = true;
         consensus.fEasyPow = false;
         consensus.fPowNoRetargeting = true;
-        consensus.nRuleChangeActivationThreshold = 4032; // 4032 - 70% of 5760
-        consensus.nMinerConfirmationWindow = 5760; // 1 day of blocks on testnet
+        consensus.nRuleChangeActivationThreshold = 4032 * 5; // 20160 - 70% of 28800 (scaled x5 for 30s blocks)
+        consensus.nMinerConfirmationWindow = 5760 * 5; // 28800 blocks (scaled x5 for 30s blocks)
         consensus.fRbfEnabled = false;
         
         // DigiByte Specific Consensus Code from v8.22.2
@@ -319,12 +334,16 @@ public:
         consensus.nMaxActualTimespanV3 = consensus.nAveragingTargetTimespan * (100 + consensus.nMaxAdjustUpV3) / 100;
         consensus.nMinActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 - consensus.nMaxAdjustUpV4) / 100;
         consensus.nMaxActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 + consensus.nMaxAdjustUpV4) / 100;
-        // From nAuxpowStartHeight (2 active algos: SHA-256 + Scrypt), double per-algo target spacing
-        // (150s -> 300s) so combined chain block time stays ~150s and daily issuance is unchanged.
-        consensus.multiAlgoTargetSpacingAuxpow = consensus.multiAlgoTargetSpacing * 2;
-        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingInterval * consensus.multiAlgoTargetSpacingAuxpow;
-        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100;
-        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100;
+        // From nAuxpowStartHeight (DG1 split: 30s combined target across 2 active algos SHA-256 + Scrypt):
+        // Each algo targets 60s (2 * 30s = 60s). Averaging window scales x5 (10 -> 50 blocks per algo)
+        // so the time-based smoothing window stays 3,000s (50 min) per algo.
+        consensus.nPostSplitSpeedupFactor = 5;
+        consensus.nCoinbaseMaturityPostSplit = 500; // 500 x 30s = 250 min (same real-time maturity as 100 x 150s)
+        consensus.nAveragingIntervalAuxpow = consensus.nAveragingInterval * consensus.nPostSplitSpeedupFactor; // 50 blocks/algo
+        consensus.multiAlgoTargetSpacingAuxpow = 60; // 60s per algo => 30s combined across SHA-256 + Scrypt
+        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingIntervalAuxpow * consensus.multiAlgoTargetSpacingAuxpow; // 3000s
+        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100; // 2400s
+        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100; // 4200s
         consensus.nLocalTargetAdjustment = 4; // target adjustment per algo
         consensus.nLocalDifficultyAdjustment = 4; // difficulty adjustment per algo
 
@@ -350,11 +369,11 @@ public:
         consensus.nMinimumChainWork = uint256S("0x00");
         consensus.defaultAssumeValid = uint256S("0x00"); //1079274
 
-        pchMessageStart[0] = 0xfd;
-        pchMessageStart[1] = 0xc8;
-        pchMessageStart[2] = 0xbd;
-        pchMessageStart[3] = 0xdd;
-        nDefaultPort = 22026;
+        pchMessageStart[0] = 0xd1;
+        pchMessageStart[1] = 0xb8;
+        pchMessageStart[2] = 0xac;
+        pchMessageStart[3] = 0xf2;
+        nDefaultPort = 22126;
         nPruneAfterHeight = 1000;
         m_assumed_blockchain_size = 40;
         m_assumed_chain_state_size = 2;
@@ -368,8 +387,8 @@ public:
         vSeeds.clear();
 
         // DigiByte-II TESTNET DNS Seed Servers:
-        vSeeds.emplace_back("seed01-testnet.dgb2.org");
-        vSeeds.emplace_back("seed02-testnet.dgb2.org");
+        // TBD: add DG1 testnet DNS seeds when ready
+        vSeeds.clear();
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,126);
         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,140);
@@ -491,12 +510,16 @@ public:
         consensus.nMaxActualTimespanV3 = consensus.nAveragingTargetTimespan * (100 + consensus.nMaxAdjustUpV3) / 100;
         consensus.nMinActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 - consensus.nMaxAdjustUpV4) / 100;
         consensus.nMaxActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 + consensus.nMaxAdjustUpV4) / 100;
-        // From nAuxpowStartHeight (2 active algos: SHA-256 + Scrypt), double per-algo target spacing
-        // (150s -> 300s) so combined chain block time stays ~150s and daily issuance is unchanged.
-        consensus.multiAlgoTargetSpacingAuxpow = consensus.multiAlgoTargetSpacing * 2;
-        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingInterval * consensus.multiAlgoTargetSpacingAuxpow;
-        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100;
-        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100;
+        // From nAuxpowStartHeight (DG1 split: 30s combined target across 2 active algos SHA-256 + Scrypt):
+        // Each algo targets 60s (2 * 30s = 60s). Averaging window scales x5 (10 -> 50 blocks per algo)
+        // so the time-based smoothing window stays 3,000s (50 min) per algo.
+        consensus.nPostSplitSpeedupFactor = 5;
+        consensus.nCoinbaseMaturityPostSplit = 500; // 500 x 30s = 250 min (same real-time maturity as 100 x 150s)
+        consensus.nAveragingIntervalAuxpow = consensus.nAveragingInterval * consensus.nPostSplitSpeedupFactor; // 50 blocks/algo
+        consensus.multiAlgoTargetSpacingAuxpow = 60; // 60s per algo => 30s combined across SHA-256 + Scrypt
+        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingIntervalAuxpow * consensus.multiAlgoTargetSpacingAuxpow; // 3000s
+        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100; // 2400s
+        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100; // 4200s
         consensus.nLocalTargetAdjustment = 4; // target adjustment per algo
         consensus.nLocalDifficultyAdjustment = 4; // difficulty adjustment per algo
         
@@ -530,7 +553,9 @@ public:
         uint256 hash = h.GetHash();
         std::copy_n(hash.begin(), 4, pchMessageStart.begin());
 
-        nDefaultPort = 48443;
+        consensus.nAuxpowChainId = 3425;
+        consensus.nAuxpowStartHeight = 20;
+        nDefaultPort = 32124;
         nPruneAfterHeight = 1000;
 
         genesis = CreateGenesisBlock(1598918400, 853438, 0x1e0377ae, 0x200, 8000);
@@ -585,9 +610,13 @@ public:
         consensus.ReserveAlgoBitsHeight = 0; // DigiByte ReserveAlgoBits
         consensus.OdoHeight = 600; // DigiByte Odocrypt height
         consensus.MinBIP9WarningHeight = 0;
-        consensus.nAuxpowChainId = 3426;
-        consensus.nAuxpowStartHeight = 20;
+        consensus.nAuxpowChainId = 3425;
+        consensus.nAuxpowStartHeight = opts.split_height.value_or(20);
         consensus.fStrictChainId = true;
+        if (opts.split_checkpoint) {
+            consensus.nSplitCheckpointHeight = opts.split_checkpoint->first;
+            consensus.hashSplitCheckpoint = opts.split_checkpoint->second;
+        }
         consensus.powLimit = uint256S("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         // Set initial targets for all algorithms (easy difficulty for regtest)
         consensus.initialTarget[ALGO_SHA256D] = uint256S("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
@@ -599,7 +628,7 @@ public:
         consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
         consensus.nPowTargetSpacing = 60; // 60 seconds
         consensus.fPowAllowMinDifficultyBlocks = true;
-        consensus.fEasyPow = true; // DigiByte setting - allow easy pow for regtest
+        consensus.fEasyPow = opts.easy_pow.value_or(true); // DigiByte setting - allow easy pow for regtest
         consensus.fPowNoRetargeting = true; // No retargeting in regtest for faster mining
         consensus.fRbfEnabled = false; // DigiByte RBF disabled
         
@@ -631,12 +660,16 @@ public:
         consensus.nMaxActualTimespanV3 = consensus.nAveragingTargetTimespan * (100 + consensus.nMaxAdjustUpV3) / 100;
         consensus.nMinActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 - consensus.nMaxAdjustUpV4) / 100;
         consensus.nMaxActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 + consensus.nMaxAdjustUpV4) / 100;
-        // From nAuxpowStartHeight (2 active algos: SHA-256 + Scrypt), double per-algo target spacing
-        // (150s -> 300s) so combined chain block time stays ~150s and daily issuance is unchanged.
-        consensus.multiAlgoTargetSpacingAuxpow = consensus.multiAlgoTargetSpacing * 2;
-        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingInterval * consensus.multiAlgoTargetSpacingAuxpow;
-        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100;
-        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100;
+        // From nAuxpowStartHeight (DG1 split: 30s combined target across 2 active algos SHA-256 + Scrypt):
+        // Each algo targets 60s (2 * 30s = 60s). Averaging window scales x5 (10 -> 50 blocks per algo)
+        // so the time-based smoothing window stays 3,000s (50 min) per algo.
+        consensus.nPostSplitSpeedupFactor = 5;
+        consensus.nCoinbaseMaturityPostSplit = 500; // 500 x 30s = 250 min (same real-time maturity as 100 x 150s)
+        consensus.nAveragingIntervalAuxpow = consensus.nAveragingInterval * consensus.nPostSplitSpeedupFactor; // 50 blocks/algo
+        consensus.multiAlgoTargetSpacingAuxpow = 60; // 60s per algo => 30s combined across SHA-256 + Scrypt
+        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingIntervalAuxpow * consensus.multiAlgoTargetSpacingAuxpow; // 3000s
+        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100; // 2400s
+        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100; // 4200s
         consensus.nLocalTargetAdjustment = 4; // target adjustment per algo
         consensus.nLocalDifficultyAdjustment = 4; // difficulty adjustment per algo
         
@@ -645,8 +678,8 @@ public:
         consensus.alwaysUpdateDiffChangeTarget = 200; // Block 200 MultiShield Hard Fork
         consensus.workComputationChangeTarget = 400; // Block 400 DigiSpeed Hard Fork
         consensus.algoSwapChangeTarget = 600; // Block 600 Odo PoW Hard Fork
-        consensus.nRuleChangeActivationThreshold = 108; // 75% for testchains
-        consensus.nMinerConfirmationWindow = 144; // Faster than normal for regtest (144 instead of 2016)
+        consensus.nRuleChangeActivationThreshold = 108 * 5; // 540 - 75% of 720 (scaled x5 for 30s blocks)
+        consensus.nMinerConfirmationWindow = 144 * 5; // 720 blocks (scaled x5 for 30s blocks)
 
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 27;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = 0;
@@ -661,11 +694,11 @@ public:
         consensus.nMinimumChainWork = uint256{};
         consensus.defaultAssumeValid = uint256{};
 
-        pchMessageStart[0] = 0xfa;
-        pchMessageStart[1] = 0xbf;
-        pchMessageStart[2] = 0xb5;
-        pchMessageStart[3] = 0xda;
-        nDefaultPort = 28444;
+        pchMessageStart[0] = 0xd1;
+        pchMessageStart[1] = 0xc9;
+        pchMessageStart[2] = 0xbd;
+        pchMessageStart[3] = 0xe5;
+        nDefaultPort = 28124;
         nPruneAfterHeight = opts.fastprune ? 100 : 1000;
         m_assumed_blockchain_size = 0;
         m_assumed_chain_state_size = 0;
@@ -774,5 +807,10 @@ std::unique_ptr<const CChainParams> CChainParams::Main()
 
 std::unique_ptr<const CChainParams> CChainParams::TestNet()
 {
-    return std::make_unique<const CTestNetParams>();
+    return std::make_unique<const CTestNetParams>(TestNetOptions{});
+}
+
+std::unique_ptr<const CChainParams> CChainParams::TestNet(const TestNetOptions& opts)
+{
+    return std::make_unique<const CTestNetParams>(opts);
 }

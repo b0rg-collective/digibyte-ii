@@ -119,10 +119,13 @@ struct Params {
     BIP9Deployment vDeployments[MAX_VERSION_BITS_DEPLOYMENTS];
     /** Proof of work parameters */
     uint256 powLimit;
-    /** AuxPoW merge-mining parameters */
-    int nAuxpowChainId{3426};
+    /** AuxPoW merge-mining & DG1 split parameters (single split/activation height) */
+    int nAuxpowChainId{3425}; // 0x0D61 ("DG1")
     int nAuxpowStartHeight{0};
     bool fStrictChainId{true};
+    /** Unconditional hard pre-split checkpoint for wipe-out protection (height=0 or null hash = unset/TBD) */
+    int nSplitCheckpointHeight{0};
+    uint256 hashSplitCheckpoint;
     std::map<int, uint256> initialTarget;
     bool fPowAllowMinDifficultyBlocks;
     bool fEasyPow;
@@ -148,12 +151,17 @@ struct Params {
     int64_t patchBlockRewardDuration2;
 
     int64_t nAveragingInterval;
+    int64_t nAveragingIntervalAuxpow{0};
     int64_t multiAlgoTargetSpacing;
     int64_t multiAlgoTargetSpacingV4;
     int64_t nAveragingTargetTimespan;
     int64_t nAveragingTargetTimespanV4;
     int64_t multiAlgoTargetSpacingAuxpow{0};
     int64_t nAveragingTargetTimespanAuxpow{0};
+    /** Speedup factor from DG1 split height onward (150s -> 30s = 5x faster blocks, 1/5 subsidy) */
+    int nPostSplitSpeedupFactor{5};
+    /** Coinbase maturity for blocks mined at/after nAuxpowStartHeight (500 blocks = 250 min at 30s) */
+    int nCoinbaseMaturityPostSplit{500};
 
     int64_t nMaxAdjustDown;
     int64_t nMaxAdjustUp;

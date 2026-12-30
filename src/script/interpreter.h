@@ -28,12 +28,16 @@ enum
     SIGHASH_ALL = 1,
     SIGHASH_NONE = 2,
     SIGHASH_SINGLE = 3,
+    SIGHASH_FORKID = 0x40,
     SIGHASH_ANYONECANPAY = 0x80,
 
     SIGHASH_DEFAULT = 0, //!< Taproot only; implied when sighash byte is missing, and equivalent to SIGHASH_ALL
     SIGHASH_OUTPUT_MASK = 3,
     SIGHASH_INPUT_MASK = 0x80,
 };
+
+/** DigiByte One (DG1) replay-protection fork ID mixed into SIGHASH_FORKID digests */
+static constexpr uint32_t DG1_FORKID = 0x0D61;
 
 /** Script verification flags.
  *
@@ -141,9 +145,13 @@ enum : uint32_t {
     // Making unknown public key versions (in BIP 342 scripts) non-standard
     SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_PUBKEYTYPE = (1U << 20),
 
-    // Constants to point to the highest flag in use. Add new flags above this line.
+    // Constants to point to the highest soft-fork flag in use. Add new soft-fork flags above this line.
     //
-    SCRIPT_VERIFY_END_MARKER
+    SCRIPT_VERIFY_END_MARKER,
+
+    // Hard-fork flag: require SIGHASH_FORKID replay protection on all signatures (active from DG1 split height)
+    // Placed after SCRIPT_VERIFY_END_MARKER so legacy soft-fork test vectors do not auto-enable it.
+    SCRIPT_VERIFY_SIGHASH_FORKID = (1U << 21)
 };
 
 bool CheckSignatureEncoding(const std::vector<unsigned char> &vchSig, unsigned int flags, ScriptError* serror);

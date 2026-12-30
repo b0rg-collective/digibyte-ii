@@ -96,16 +96,34 @@ unsigned int GetNextWorkRequiredV2(const CBlockIndex* pindexLast, const Consensu
 {
     LogPrintf("Height (Before): %s\n", pindexLast->nHeight);
 
+    const int nNextHeight = pindexLast->nHeight + 1;
+    const bool fSplitActive = (nNextHeight >= params.nAuxpowStartHeight);
+
     // find previous block with same algo
     const CBlockIndex* pindexPrev = GetLastBlockIndexForAlgo(pindexLast, params, algo);
 
+    // At and after the DG1 split height, reset per-algo difficulty so the smaller
+    // post-split hashrate can mine immediately: ignore pre-split blocks in the
+    // averaging window, so the first nAveragingInterval blocks of each active algo
+    // use InitialDifficulty(params, algo).
+    if (fSplitActive && pindexPrev && pindexPrev->nHeight < params.nAuxpowStartHeight) {
+        return InitialDifficulty(params, algo);
+    }
+
     // find first block in averaging interval
-    // Go back by what we want to be nAveragingInterval blocks
+    // Go back by nAveragingIntervalAuxpow (50 blocks) post-split or nAveragingInterval (10 blocks) pre-split
+    const int64_t nAvgInterval = (fSplitActive && params.nAveragingIntervalAuxpow > 0)
+        ? params.nAveragingIntervalAuxpow
+        : params.nAveragingInterval;
     const CBlockIndex* pindexFirst = pindexPrev;
-    for (int i = 0; pindexFirst && i < params.nAveragingInterval - 1; i++)
+    for (int i = 0; pindexFirst && i < nAvgInterval - 1; i++)
     {
         pindexFirst = pindexFirst->pprev;
         pindexFirst = GetLastBlockIndexForAlgo(pindexFirst, params, algo);
+        if (fSplitActive && pindexFirst && pindexFirst->nHeight < params.nAuxpowStartHeight) {
+            pindexFirst = nullptr;
+            break;
+        }
     }
 
     if (pindexFirst == nullptr)
@@ -116,8 +134,7 @@ unsigned int GetNextWorkRequiredV2(const CBlockIndex* pindexLast, const Consensu
 
     // Height-gated post-activation per-algo target timespan (2 active algos: SHA-256 + Scrypt).
     // Pre-activation heights (< nAuxpowStartHeight) use the original timespan unchanged.
-    const int nNextHeight = pindexLast->nHeight + 1;
-    const bool fAuxpowActive = (params.nAveragingTargetTimespanAuxpow > 0 && nNextHeight >= params.nAuxpowStartHeight);
+    const bool fAuxpowActive = (params.nAveragingTargetTimespanAuxpow > 0 && fSplitActive);
     const int64_t nTargetTimespan = fAuxpowActive ? params.nAveragingTargetTimespanAuxpow : params.nAveragingTargetTimespan;
     const int64_t nMinTimespan = fAuxpowActive ? params.nMinActualTimespanAuxpow : params.nMinActualTimespan;
     const int64_t nMaxTimespan = fAuxpowActive ? params.nMaxActualTimespanAuxpow : params.nMaxActualTimespan;
@@ -282,6 +299,10 @@ unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHead
             return PowLimit(params);
     }
 
+    // From the DG1 split height onward, always use V2 (2-algo SHA-256 + Scrypt, 60s per algo / 30s combined)
+    // so 5-algo V3/V4 never triggers on the 2-algo chain.
+    if (pindexLast->nHeight + 1 >= params.nAuxpowStartHeight)
+        return GetNextWorkRequiredV2(pindexLast, params, algo);
     if (pindexLast->nHeight < params.multiAlgoDiffChangeTarget)
         return GetNextWorkRequiredV1(pindexLast, params, algo);
     else if (pindexLast->nHeight < params.alwaysUpdateDiffChangeTarget){

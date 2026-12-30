@@ -19,8 +19,8 @@ BEGIN
     BEGIN
         BLOCK "040904E4" // U.S. English - multilingual (hex)
         BEGIN
-            VALUE "CompanyName",        "DigiByte-II"
-            VALUE "FileDescription",    PACKAGE_NAME " (GUI node for DigiByte-II)"
+            VALUE "CompanyName",        "Drone 1 of None"
+            VALUE "FileDescription",    PACKAGE_NAME " (GUI node for Drone 1 of None)"
             VALUE "FileVersion",        VER_FILEVERSION_STR
             VALUE "InternalName",       "digibyte-ii-qt"
             VALUE "LegalCopyright",     COPYRIGHT_STR

@@ -186,11 +186,12 @@ bool static IsLowDERSignature(const valtype &vchSig, ScriptError* serror) {
     return true;
 }
 
-bool static IsDefinedHashtypeSignature(const valtype &vchSig) {
+bool static IsDefinedHashtypeSignature(const valtype &vchSig, unsigned int flags) {
     if (vchSig.size() == 0) {
         return false;
     }
-    unsigned char nHashType = vchSig[vchSig.size() - 1] & (~(SIGHASH_ANYONECANPAY));
+    unsigned char mask = SIGHASH_ANYONECANPAY | ((flags & SCRIPT_VERIFY_SIGHASH_FORKID) ? SIGHASH_FORKID : 0);
+    unsigned char nHashType = vchSig[vchSig.size() - 1] & (~mask);
     if (nHashType < SIGHASH_ALL || nHashType > SIGHASH_SINGLE)
         return false;
 
@@ -208,8 +209,16 @@ bool CheckSignatureEncoding(const std::vector<unsigned char> &vchSig, unsigned i
     } else if ((flags & SCRIPT_VERIFY_LOW_S) != 0 && !IsLowDERSignature(vchSig, serror)) {
         // serror is set
         return false;
-    } else if ((flags & SCRIPT_VERIFY_STRICTENC) != 0 && !IsDefinedHashtypeSignature(vchSig)) {
+    } else if ((flags & SCRIPT_VERIFY_STRICTENC) != 0 && !IsDefinedHashtypeSignature(vchSig, flags)) {
         return set_error(serror, SCRIPT_ERR_SIG_HASHTYPE);
+    }
+    const bool has_forkid = (vchSig.back() & SIGHASH_FORKID) != 0;
+    if ((flags & SCRIPT_VERIFY_SIGHASH_FORKID) != 0) {
+        if (!has_forkid) {
+            return set_error(serror, SCRIPT_ERR_MUST_USE_FORKID);
+        }
+    } else if (has_forkid) {
+        return set_error(serror, SCRIPT_ERR_ILLEGAL_FORKID);
     }
     return true;
 }
@@ -391,8 +400,18 @@ static bool EvalChecksigTapscript(const valtype& sig, const valtype& pubkey, Scr
     if (pubkey.size() == 0) {
         return set_error(serror, SCRIPT_ERR_PUBKEYTYPE);
     } else if (pubkey.size() == 32) {
-        if (success && !checker.CheckSchnorrSignature(sig, pubkey, sigversion, execdata, serror)) {
-            return false; // serror is set
+        if (success) {
+            const uint8_t hashtype = (sig.size() == 65) ? sig.back() : SIGHASH_DEFAULT;
+            const bool has_forkid = (hashtype & SIGHASH_FORKID) != 0;
+            if ((flags & SCRIPT_VERIFY_SIGHASH_FORKID) != 0 && !has_forkid) {
+                return set_error(serror, SCRIPT_ERR_MUST_USE_FORKID);
+            }
+            if ((flags & SCRIPT_VERIFY_SIGHASH_FORKID) == 0 && has_forkid) {
+                return set_error(serror, SCRIPT_ERR_ILLEGAL_FORKID);
+            }
+            if (!checker.CheckSchnorrSignature(sig, pubkey, sigversion, execdata, serror)) {
+                return false; // serror is set
+            }
         }
     } else {
         /*
@@ -1530,11 +1549,16 @@ bool SignatureHashSchnorr(uint256& hash_out, ScriptExecutionData& execdata, cons
     static constexpr uint8_t EPOCH = 0;
     ss << EPOCH;
 
-    // Hash type
-    const uint8_t output_type = (hash_type == SIGHASH_DEFAULT) ? SIGHASH_ALL : (hash_type & SIGHASH_OUTPUT_MASK); // Default (no sighash byte) is equivalent to SIGHASH_ALL
-    const uint8_t input_type = hash_type & SIGHASH_INPUT_MASK;
-    if (!(hash_type <= 0x03 || (hash_type >= 0x81 && hash_type <= 0x83))) return false;
+    // Hash type (with optional DG1 SIGHASH_FORKID replay protection)
+    const bool has_forkid = (hash_type & SIGHASH_FORKID) != 0;
+    const uint8_t base_hash_type = hash_type & ~SIGHASH_FORKID;
+    const uint8_t output_type = (base_hash_type == SIGHASH_DEFAULT) ? SIGHASH_ALL : (base_hash_type & SIGHASH_OUTPUT_MASK); // Default (no sighash byte) is equivalent to SIGHASH_ALL
+    const uint8_t input_type = base_hash_type & SIGHASH_INPUT_MASK;
+    if (!(base_hash_type <= 0x03 || (base_hash_type >= 0x81 && base_hash_type <= 0x83))) return false;
     ss << hash_type;
+    if (has_forkid) {
+        ss << DG1_FORKID;
+    }
 
     // Transaction level data
     ss << tx_to.nVersion;
@@ -1634,8 +1658,11 @@ uint256 SignatureHash(const CScript& scriptCode, const T& txTo, unsigned int nIn
         ss << hashOutputs;
         // Locktime
         ss << txTo.nLockTime;
-        // Sighash type
-        ss << nHashType;
+        // Sighash type (mix in DG1_FORKID when SIGHASH_FORKID is set)
+        const uint32_t nHashTypeWithForkId = (nHashType & SIGHASH_FORKID)
+            ? (static_cast<uint32_t>(nHashType & 0xff) | (DG1_FORKID << 8))
+            : static_cast<uint32_t>(nHashType);
+        ss << nHashTypeWithForkId;
 
         return ss.GetHash();
     }
@@ -1651,9 +1678,12 @@ uint256 SignatureHash(const CScript& scriptCode, const T& txTo, unsigned int nIn
     // Wrapper to serialize only the necessary parts of the transaction being signed
     CTransactionSignatureSerializer<T> txTmp(txTo, scriptCode, nIn, nHashType);
 
-    // Serialize and hash
+    // Serialize and hash (mix in DG1_FORKID when SIGHASH_FORKID is set)
+    const uint32_t nHashTypeWithForkId = (nHashType & SIGHASH_FORKID)
+        ? (static_cast<uint32_t>(nHashType & 0xff) | (DG1_FORKID << 8))
+        : static_cast<uint32_t>(nHashType);
     HashWriter ss{};
-    ss << txTmp << nHashType;
+    ss << txTmp << nHashTypeWithForkId;
     return ss.GetHash();
 }
 
@@ -1940,7 +1970,16 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, 
         execdata.m_annex_init = true;
         if (stack.size() == 1) {
             // Key path spending (stack size is 1 after removing optional annex)
-            if (!checker.CheckSchnorrSignature(stack.front(), program, SigVersion::TAPROOT, execdata, serror)) {
+            const auto& ksig = stack.front();
+            const uint8_t hashtype = (ksig.size() == 65) ? ksig.back() : SIGHASH_DEFAULT;
+            const bool has_forkid = (hashtype & SIGHASH_FORKID) != 0;
+            if ((flags & SCRIPT_VERIFY_SIGHASH_FORKID) != 0 && !has_forkid) {
+                return set_error(serror, SCRIPT_ERR_MUST_USE_FORKID);
+            }
+            if ((flags & SCRIPT_VERIFY_SIGHASH_FORKID) == 0 && has_forkid) {
+                return set_error(serror, SCRIPT_ERR_ILLEGAL_FORKID);
+            }
+            if (!checker.CheckSchnorrSignature(ksig, program, SigVersion::TAPROOT, execdata, serror)) {
                 return false; // serror is set
             }
             return set_success(serror);

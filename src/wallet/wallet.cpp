@@ -2151,6 +2151,12 @@ bool CWallet::SignTransaction(CMutableTransaction& tx) const
 
 bool CWallet::SignTransaction(CMutableTransaction& tx, const std::map<COutPoint, Coin>& coins, int sighash, std::map<int, bilingual_str>& input_errors) const
 {
+    // Automatically enable DG1 SIGHASH_FORKID replay protection at and after the split height
+    // when the caller uses the default sighash type.
+    if (sighash == SIGHASH_DEFAULT && GetLastBlockHeight() + 1 >= Params().GetConsensus().nAuxpowStartHeight) {
+        sighash |= SIGHASH_FORKID;
+    }
+
     // Try to sign with all ScriptPubKeyMans
     for (ScriptPubKeyMan* spk_man : GetAllScriptPubKeyMans()) {
         // spk_man->SignTransaction will return true if the transaction is complete,
@@ -2190,6 +2196,10 @@ TransactionError CWallet::FillPSBT(PartiallySignedTransaction& psbtx, bool& comp
                 input.non_witness_utxo = wtx.tx;
             }
         }
+    }
+
+    if (sighash_type == SIGHASH_DEFAULT && GetLastBlockHeight() + 1 >= Params().GetConsensus().nAuxpowStartHeight) {
+        sighash_type |= SIGHASH_FORKID;
     }
 
     const PrecomputedTransactionData txdata = PrecomputePSBTData(psbtx);
@@ -3378,7 +3388,14 @@ int CWallet::GetTxBlocksToMaturity(const CWalletTx& wtx) const
     }
     int chain_depth = GetTxDepthInMainChain(wtx);
     assert(chain_depth >= 0); // coinbase tx should not be conflicted
-    return std::max(0, (COINBASE_MATURITY_2+1) - chain_depth);
+    const auto& cparams = Params().GetConsensus();
+    int maturity = COINBASE_MATURITY_2;
+    if (const auto* conf = wtx.state<TxStateConfirmed>()) {
+        if (conf->confirmed_block_height >= cparams.nAuxpowStartHeight) {
+            maturity = cparams.nCoinbaseMaturityPostSplit;
+        }
+    }
+    return std::max(0, (maturity + 1) - chain_depth);
 }
 
 bool CWallet::IsTxImmatureCoinBase(const CWalletTx& wtx) const

@@ -22,6 +22,8 @@ void SetupChainParamsBaseOptions(ArgsManager& argsman)
     argsman.AddArg("-signetchallenge", "Blocks must satisfy the given script to be considered valid (only for signet networks; defaults to the global default signet test network challenge)", ArgsManager::ALLOW_ANY | ArgsManager::DISALLOW_NEGATION, OptionsCategory::CHAINPARAMS);
     argsman.AddArg("-signetseednode", "Specify a seed node for the signet network, in the hostname[:port] format, e.g. sig.net:1234 (may be used multiple times to specify multiple seed nodes; defaults to the global default signet test network seed node(s))", ArgsManager::ALLOW_ANY | ArgsManager::DISALLOW_NEGATION, OptionsCategory::CHAINPARAMS);
     argsman.AddArg("-easypow", "Allow easy minable blocks in regtest (postpones the activation of MultiAlgo)", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
+    argsman.AddArg("-dg1splitheight=<n>", "Override the DG1 split / AuxPoW / replay-protection activation height (regtest/testnet only)", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
+    argsman.AddArg("-dg1splitcheckpoint=<height>:<hash>", "Override the hard pre-split checkpoint height and block hash (regtest/testnet only)", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
 }
 
 static std::unique_ptr<CBaseChainParams> globalChainBaseParams;
@@ -40,13 +42,13 @@ std::unique_ptr<CBaseChainParams> CreateBaseChainParams(const ChainType chain)
 {
     switch (chain) {
     case ChainType::MAIN:
-        return std::make_unique<CBaseChainParams>("", 24022, 24122);
+        return std::make_unique<CBaseChainParams>("", 24124, 22125);
     case ChainType::TESTNET:
-        return std::make_unique<CBaseChainParams>("testnet4", 24023, 24123);
+        return std::make_unique<CBaseChainParams>("testnet4", 24126, 22127);
     case ChainType::SIGNET:
-        return std::make_unique<CBaseChainParams>("signet", 29443, 29445);
+        return std::make_unique<CBaseChainParams>("signet", 34124, 32125);
     case ChainType::REGTEST:
-        return std::make_unique<CBaseChainParams>("regtest", 28443, 28543);
+        return std::make_unique<CBaseChainParams>("regtest", 28125, 28126);
     }
     assert(false);
 }

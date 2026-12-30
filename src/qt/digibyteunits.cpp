@@ -32,10 +32,10 @@ QList<DigiByteUnit> DigiByteUnits::availableUnits()
 QString DigiByteUnits::longName(Unit unit)
 {
     switch (unit) {
-    case Unit::DGB: return QString("DGB2");
-    case Unit::mDGB: return QString("mDGB2");
-    case Unit::uDGB: return QString::fromUtf8("µDGB2 (bits)");
-    case Unit::SAT: return QString("DigiSatoshi (sat)");
+    case Unit::DGB: return QString("DG1");
+    case Unit::mDGB: return QString("mDG1");
+    case Unit::uDGB: return QString::fromUtf8("µDG1 (bits)");
+    case Unit::SAT: return QString("DG1 Satoshi (sat)");
     } // no default case, so the compiler can warn about missing cases
     assert(false);
 }
@@ -54,10 +54,10 @@ QString DigiByteUnits::shortName(Unit unit)
 QString DigiByteUnits::description(Unit unit)
 {
     switch (unit) {
-    case Unit::DGB: return QString("DigiByte-IIs");
-    case Unit::mDGB: return QString("Milli-DigiByte-IIs (1 / 1" THIN_SP_UTF8 "000)");
-    case Unit::uDGB: return QString("Micro-DigiByte-IIs (bits) (1 / 1" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
-    case Unit::SAT: return QString("DGB2 Satoshi (sat) (1 / 100" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
+    case Unit::DGB: return QString("Drone 1 of None (DG1)");
+    case Unit::mDGB: return QString("Milli-Drone 1 of None (1 / 1" THIN_SP_UTF8 "000)");
+    case Unit::uDGB: return QString("Micro-Drone 1 of None (bits) (1 / 1" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
+    case Unit::SAT: return QString("DG1 Satoshi (sat) (1 / 100" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
     } // no default case, so the compiler can warn about missing cases
     assert(false);
 }

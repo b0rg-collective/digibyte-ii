@@ -152,16 +152,25 @@ public:
     /**
      * RegTestOptions holds configurations for creating a regtest CChainParams.
      */
+    struct TestNetOptions {
+        std::optional<int> split_height{};
+        std::optional<std::pair<int, uint256>> split_checkpoint{};
+    };
+
     struct RegTestOptions {
         std::unordered_map<Consensus::DeploymentPos, VersionBitsParameters> version_bits_parameters{};
         std::unordered_map<Consensus::BuriedDeployment, int> activation_heights{};
         bool fastprune{false};
+        std::optional<bool> easy_pow{};
+        std::optional<int> split_height{};
+        std::optional<std::pair<int, uint256>> split_checkpoint{};
     };
 
     static std::unique_ptr<const CChainParams> RegTest(const RegTestOptions& options);
     static std::unique_ptr<const CChainParams> SigNet(const SigNetOptions& options);
     static std::unique_ptr<const CChainParams> Main();
     static std::unique_ptr<const CChainParams> TestNet();
+    static std::unique_ptr<const CChainParams> TestNet(const TestNetOptions& options);
 
 protected:
     CChainParams() {}

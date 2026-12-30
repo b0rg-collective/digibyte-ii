@@ -1001,7 +1001,7 @@ void SendCoinsDialog::coinControlChangeEdited(const QString& text)
         }
         else if (!IsValidDestination(dest) || std::holds_alternative<WitnessUnknown>(dest)) // Invalid address
         {
-            ui->labelCoinControlChangeLabel->setText(tr("Warning: Invalid DigiByte-II address"));
+            ui->labelCoinControlChangeLabel->setText(tr("Warning: Invalid Drone 1 of None address"));
         }
         else // Valid address
         {

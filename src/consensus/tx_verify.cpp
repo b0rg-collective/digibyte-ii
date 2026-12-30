@@ -181,8 +181,10 @@ bool Consensus::CheckTxInputs(const CTransaction& tx, TxValidationState& state, 
         assert(!coin.IsSpent());
 
         // If prev is coinbase, check that it's matured
-        const int64_t multi_algo_height = ::Params().GetConsensus().multiAlgoDiffChangeTarget;
-        const int required_maturity = (coin.nHeight < multi_algo_height) ? COINBASE_MATURITY : COINBASE_MATURITY_2;
+        const auto& cparams = ::Params().GetConsensus();
+        const int required_maturity = (coin.nHeight >= cparams.nAuxpowStartHeight)
+            ? cparams.nCoinbaseMaturityPostSplit
+            : ((coin.nHeight < cparams.multiAlgoDiffChangeTarget) ? COINBASE_MATURITY : COINBASE_MATURITY_2);
         if (coin.IsCoinBase() && nSpendHeight - coin.nHeight < required_maturity) {
             return state.Invalid(TxValidationResult::TX_PREMATURE_SPEND, "bad-txns-premature-spend-of-coinbase",
                 strprintf("tried to spend coinbase at depth %d", nSpendHeight - coin.nHeight));

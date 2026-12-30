@@ -3,10 +3,10 @@
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-bin_PROGRAMS += qt/digibyte-iiqt
+bin_PROGRAMS += qt/dg1-qt
 
 if BUILD_DIGIBYTE_GUI
-  bin_PROGRAMS += digibyte-iigui
+  bin_PROGRAMS += dg1-gui
 endif
 
 EXTRA_LIBRARIES += qt/libdigibyteqt.a
@@ -314,7 +314,7 @@ QT_FORMS_H=$(join $(dir $(QT_FORMS_UI)),$(addprefix ui_, $(notdir $(QT_FORMS_UI:
 # Most files will depend on the forms and moc files as includes. Generate them
 # before anything else.
 $(QT_MOC): $(QT_FORMS_H)
-$(qt_libdigibyteqt_a_OBJECTS) $(qt_digibyte_iiqt_OBJECTS) $(digibyte_iigui_OBJECTS) : | $(QT_MOC)
+$(qt_libdigibyteqt_a_OBJECTS) $(qt_dg1_qt_OBJECTS) $(dg1_gui_OBJECTS) : | $(QT_MOC)
 
 # digibyte-qt and digibyte-gui binaries #
 digibyte_qt_cppflags = $(AM_CPPFLAGS) $(DIGIBYTE_INCLUDES) $(DIGIBYTE_QT_INCLUDES) \
@@ -338,19 +338,19 @@ digibyte_qt_ldadd += $(LIBDIGIBYTE_CLI) $(LIBDIGIBYTE_COMMON) $(LIBDIGIBYTE_UTIL
 digibyte_qt_ldflags = $(RELDFLAGS) $(AM_LDFLAGS) $(QT_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
 digibyte_qt_libtoolflags = $(AM_LIBTOOLFLAGS) --tag CXX
 
-qt_digibyte_iiqt_CPPFLAGS = $(digibyte_qt_cppflags)
-qt_digibyte_iiqt_CXXFLAGS = $(digibyte_qt_cxxflags)
-qt_digibyte_iiqt_SOURCES = $(digibyte_qt_sources) init/digibyte-qt.cpp
-qt_digibyte_iiqt_LDADD = $(digibyte_qt_ldadd)
-qt_digibyte_iiqt_LDFLAGS = $(digibyte_qt_ldflags)
-qt_digibyte_iiqt_LIBTOOLFLAGS = $(digibyte_qt_libtoolflags)
+qt_dg1_qt_CPPFLAGS = $(digibyte_qt_cppflags)
+qt_dg1_qt_CXXFLAGS = $(digibyte_qt_cxxflags)
+qt_dg1_qt_SOURCES = $(digibyte_qt_sources) init/digibyte-qt.cpp
+qt_dg1_qt_LDADD = $(digibyte_qt_ldadd)
+qt_dg1_qt_LDFLAGS = $(digibyte_qt_ldflags)
+qt_dg1_qt_LIBTOOLFLAGS = $(digibyte_qt_libtoolflags)
 
-digibyte_iigui_CPPFLAGS = $(digibyte_qt_cppflags)
-digibyte_iigui_CXXFLAGS = $(digibyte_qt_cxxflags)
-digibyte_iigui_SOURCES = $(digibyte_qt_sources) init/digibyte-gui.cpp
-digibyte_iigui_LDADD = $(digibyte_qt_ldadd) $(LIBDIGIBYTE_IPC) $(LIBDIGIBYTE_UTIL) $(LIBMULTIPROCESS_LIBS)
-digibyte_iigui_LDFLAGS = $(digibyte_qt_ldflags)
-digibyte_iigui_LIBTOOLFLAGS = $(digibyte_qt_libtoolflags)
+dg1_gui_CPPFLAGS = $(digibyte_qt_cppflags)
+dg1_gui_CXXFLAGS = $(digibyte_qt_cxxflags)
+dg1_gui_SOURCES = $(digibyte_qt_sources) init/digibyte-gui.cpp
+dg1_gui_LDADD = $(digibyte_qt_ldadd) $(LIBDIGIBYTE_IPC) $(LIBDIGIBYTE_UTIL) $(LIBMULTIPROCESS_LIBS)
+dg1_gui_LDFLAGS = $(digibyte_qt_ldflags)
+dg1_gui_LIBTOOLFLAGS = $(digibyte_qt_libtoolflags)
 
 #locale/foo.ts -> locale/foo.qm
 QT_QM=$(QT_TS:.ts=.qm)
@@ -388,9 +388,9 @@ CLEAN_QT = $(nodist_qt_libdigibyteqt_a_SOURCES) $(QT_QM) $(QT_FORMS_H) qt/*.gcda
 
 CLEANFILES += $(CLEAN_QT)
 
-digibyte_qt_clean: FORCE ; rm -f $(CLEAN_QT) $(qt_libdigibyteqt_a_OBJECTS) $(qt_digibyte_iiqt_OBJECTS) qt/digibyte-iiqt$(EXEEXT) $(LIBDIGIBYTEQT)
+digibyte_qt_clean: FORCE ; rm -f $(CLEAN_QT) $(qt_libdigibyteqt_a_OBJECTS) $(qt_dg1_qt_OBJECTS) qt/dg1-qt$(EXEEXT) $(LIBDIGIBYTEQT)
 
-digibyte_qt : qt/digibyte-iiqt$(EXEEXT)
+digibyte_qt : qt/dg1-qt$(EXEEXT)
 
 APK_LIB_DIR = qt/android/libs/$(ANDROID_ARCH)
 QT_BASE_VERSION = $(lastword $(shell $(MOC) --version))

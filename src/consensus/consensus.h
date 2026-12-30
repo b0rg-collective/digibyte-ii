@@ -19,6 +19,8 @@ static const int64_t MAX_BLOCK_SIGOPS_COST = 80000;
 /** Coinbase transaction outputs can only be spent after this number of new blocks (network rule) */
 static const int COINBASE_MATURITY = 8;
 static const int COINBASE_MATURITY_2 = 100;
+/** Post-split DG1 coinbase maturity: 500 blocks x 30s = 250 min (same real-time window as 100 x 150s) */
+static const int COINBASE_MATURITY_DG1 = 500;
 /** The maximum allowed number of signature check operations in a block (network rule) */
 
 
