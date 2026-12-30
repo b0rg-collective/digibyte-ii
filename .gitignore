@@ -92,6 +92,9 @@ src/qt/digibyte-qt.includes
 *.qm
 Makefile
 !depends/Makefile
+!/src/qt/Makefile
+!/src/qt/test/Makefile
+!/src/test/Makefile
 src/qt/digibyte-qt
 DigiByte-Qt.app
 background.tiff*

@@ -899,17 +899,12 @@ digibyte_iiwallet_SOURCES += init/digibyte-ii-wallet.cpp
 digibyte_iiwallet_CPPFLAGS = $(digibyte_bin_cppflags)
 digibyte_iiwallet_CXXFLAGS = $(digibyte_bin_cxxflags)
 digibyte_iiwallet_LDFLAGS = $(digibyte_bin_ldflags)
+# Wallet RPC code references AuxpowMiner, which is implemented in the node library.
 digibyte_iiwallet_LDADD = \
   $(LIBDIGIBYTE_WALLET_TOOL) \
   $(LIBDIGIBYTE_WALLET) \
-  $(LIBDIGIBYTE_COMMON) \
-  $(LIBDIGIBYTE_UTIL) \
-  $(LIBUNIVALUE) \
-  $(LIBDIGIBYTE_CONSENSUS) \
-  $(LIBDIGIBYTE_CRYPTO) \
-  $(LIBSECP256K1) \
-  $(BDB_LIBS) \
-  $(SQLITE_LIBS)
+  $(LIBDIGIBYTE_NODE) \
+  $(digibyte_bin_ldadd)
 
 if TARGET_WINDOWS
 digibyte_iiwallet_SOURCES += digibyte-ii-wallet-res.rc
