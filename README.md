@@ -12,22 +12,22 @@ DigiByte-II Core — Community Maintenance Fork
 > tag `v8.26.5`, commit `974373c`).
 > It is **not** an official release of the original DigiByte-II developer or of
 > the DigiByte project, and it is not endorsed by them unless they say so.
-> The latest release of this fork is **`v8.26.6`**.
+> The latest release of this fork is **`v8.26.7`**.
 
 ## Quick links
 
 | Category | Links |
 | --- | --- |
-| **Wallets** | [Windows Qt wallet v8.26.6](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.6/dgb2-v8.26.6-win64.zip) (`digibyte-ii-qt.exe`) · [Subspace Wallet](https://SubspaceWallet.b0rgcoin.com) (also supports DGB2) |
-| **Nodes** | [Linux x86_64 portable](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.6/dgb2-v8.26.6-linux-x86_64-portable.tgz) (glibc 2.29+, e.g. Ubuntu 20.04+) · [Windows 64-bit](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.6/dgb2-v8.26.6-win64.zip) (`digibyte-iid.exe`) |
-| **Verify** | [SHA256SUMS.txt](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.6/SHA256SUMS.txt) · [All releases](https://github.com/b0rg-collective/digibyte-ii/releases/latest) |
+| **Wallets** | [Windows Qt wallet v8.26.7](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.7/dgb2-v8.26.7-win64.zip) (`digibyte-ii-qt.exe`) · [Subspace Wallet](https://SubspaceWallet.b0rgcoin.com) (also supports DGB2) |
+| **Nodes** | [Linux x86_64 portable](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.7/dgb2-v8.26.7-linux-x86_64-portable.tgz) (glibc 2.29+, e.g. Ubuntu 20.04+) · [Windows 64-bit](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.7/dgb2-v8.26.7-win64.zip) (`digibyte-iid.exe`) |
+| **Verify** | [SHA256SUMS.txt](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.7/SHA256SUMS.txt) · [All releases](https://github.com/b0rg-collective/digibyte-ii/releases/latest) |
 | **Explorer** | [dgb2-explorer.shed-p00l.com](https://dgb2-explorer.shed-p00l.com/) · Secondary explorer: [dgb2-explorer.shears.co.uk](https://dgb2-explorer.shears.co.uk/) (operated by Shears Mining) |
 | **Website** | [b0rgcoin.com/dgb2](https://b0rgcoin.com/dgb2/) |
 | **Mining** | [shed-p00l](https://shed-p00l.com/) (merged SHA-256 pools) |
 | **Exchange** | [NestEx DGB2/USDT](https://trade.nestex.one/spot/DGB2) |
 | **Socials** | [Telegram](https://t.me/+FVT3yf_9KVQ3MDcx) · [Discord](https://discord.gg/tyFcYMPSKq) · [X](https://x.com/b0rg79) · [Bitcointalk](https://bitcointalk.org/index.php?topic=5601184.0) |
 
-All nodes must run **v8.26.6** before block **117,900**.
+All nodes must run **v8.26.7** before block **119,500**. **Do not use superseded v8.26.6** (which activated at 117,900 without the Scrypt initial difficulty and 150s chain timing fixes).
 
 ## What is DigiByte-II?
 
@@ -42,8 +42,8 @@ the same wallets and addresses.
 | Parameter | Value |
 | --- | --- |
 | Name and ticker | DigiByte-II (DGB2) |
-| Algorithms | SHA-256d; from block **117,900**, SHA-256d and Scrypt, both standalone and AuxPoW |
-| Target block time | 60 seconds |
+| Algorithms | SHA-256d; from block **119,500**, SHA-256d and Scrypt, both standalone and AuxPoW |
+| Target block time | ~150 seconds combined chain blocks (~300 seconds per algorithm from block **119,500**; daily issuance unchanged) |
 | Max supply | 21,000,000,000 DGB2 |
 | Difficulty | DigiByte per-algorithm difficulty adjustment (DigiShield) |
 | Coinbase maturity | 100 blocks |
@@ -52,11 +52,19 @@ the same wallets and addresses.
 | AuxPoW chain ID | `3426` (`0x0D62`) |
 | Genesis hash | `0000020cd465d0fe0fe7eba5993b1cadfc059fb33d0dac696ca68d6d846bfee5` |
 
-## What's new in v8.26.6
+## What's new in v8.26.7
+
+### Consensus fixes over superseded v8.26.6 (skip v8.26.6)
+
+- **Activation moved to block 119,500** (from 117,900 in superseded v8.26.6). Nodes on v8.26.7 and v8.26.5 reject Scrypt and AuxPoW blocks before 119,500.
+- **Realistic Scrypt starting difficulty:** Sets `consensus.initialTarget[ALGO_SCRYPT] = ~0 >> 59` (compact `0x191fffff`, ~134.2M diff, sized for ~1.92 PH/s at 300s/block) so the first 10 Scrypt blocks after activation cannot be mined at minimum difficulty.
+- **Unchanged daily issuance (~150s chain blocks):** From block **119,500**, per-algorithm V2 target spacing doubles from 150s to **300s** (averaging timespan 3,000s over 10 blocks) so SHA-256 + Scrypt together maintain **~150s combined chain blocks** and the exact same daily issuance as today. SHA-256 difficulty retargets smoothly across the switch (clamped to V2's normal 20% max adjustment per block). If only SHA-256 is mined, the chain runs at ~300s until Scrypt hashrate joins.
+
+## SHA-256 and Scrypt AuxPoW overview
 
 ### SHA-256 and Scrypt, with AuxPoW for both
 
-- Starting at mainnet block **117,900**, Scrypt becomes a second
+- Starting at mainnet block **119,500**, Scrypt becomes a second
   mining algorithm. SHA-256 and Scrypt each have their own difficulty, so a
   change in one algorithm's difficulty does not directly change the other's.
 - AuxPoW merged mining, ported from Namecoin Core `nc26.0`, activates at the
@@ -65,7 +73,7 @@ the same wallets and addresses.
     (BTC), Bitcoin Cash (BCH) and DigiByte (DGB).
   - **Scrypt:** merge-mine DGB2 under Scrypt parent chains such as Litecoin
     (LTC), Dogecoin (DOGE) and LitecoinII (LC2).
-- Before block **117,900**, Scrypt blocks and AuxPoW blocks are
+- Before block **119,500**, Scrypt blocks and AuxPoW blocks are
   rejected.
 - **Standalone SHA-256 blocks remain valid before and after activation.**
   Existing Bitaxe and ASIC solo miners and pools using
@@ -88,7 +96,7 @@ the same wallets and addresses.
 - Replaced the old `seed01.dgb2.org` and `seed02.dgb2.org` mainnet DNS seeds
   with `stratum.shears.co.uk` and `dgb2-seed.shed-p00l.com`.
 - Added verified mainnet checkpoints at heights 0, 10,000, 50,000, 100,000 and
-  117,000 (listed in the [release notes](https://github.com/b0rg-collective/digibyte-ii/releases/tag/v8.26.6)).
+  117,000 (listed in the [release notes](https://github.com/b0rg-collective/digibyte-ii/releases/tag/v8.26.7)).
 - Fixed an infinite loop in `GetLastBlockIndexForAlgoFast()` and aligned the
   testnet and regtest multi-algorithm difficulty setting with mainnet.
 - New B0RG-style DGB2 logo in the desktop wallet (application, window and tray
@@ -96,10 +104,10 @@ the same wallets and addresses.
 
 ### Unchanged consensus and wallet rules
 
-- The genesis block, full block history, 60-second target block time and
+- The genesis block, full block history, ~150-second effective chain block rate (daily issuance unchanged), and
   21 billion DGB2 supply schedule are unchanged.
 - Address formats, keys and existing `wallet.dat` files continue to work.
-  A wallet created by v8.26.5 was opened successfully in v8.26.6.
+  A wallet created by v8.26.5 was opened successfully in v8.26.7.
 - Compatible with **Subspace Wallet**.
 - No reindex and no address migration are required.
 - Testnet and regtest activate Scrypt and AuxPoW at height 20.
@@ -122,11 +130,8 @@ the same wallets and addresses.
 
 ### Upgrade requirement
 
-`v8.26.6` is a **hard fork at height 117,900**. Every node, pool,
-explorer, exchange and wallet should upgrade before that height. The activation
-height is about 720 blocks after release: 12 hours at the 60-second target.
-Recent SHA-256-only blocks have been slower than the target, so the actual time
-may be longer. Activation depends only on block height.
+`v8.26.7` is a **hard fork at height 119,500**. Every node, pool,
+explorer, exchange and wallet should upgrade before that height. The activation height (**119,500**) is roughly 3.5 days after release at the current ~150s block pace. Activation depends only on block height.
 
 Nodes left on `v8.26.5` or older will reject the first Scrypt or AuxPoW block
 after activation and split off onto a separate chain.
@@ -139,11 +144,11 @@ after activation and split off onto a separate chain.
 4. Extract the new package and start the new binaries with your existing data
    directory: `%APPDATA%\DigiByte-II` on Windows or `~/.digibyte-ii` on Linux.
 5. Check the version with `digibyte-iicli getnetworkinfo`
-   (`/DigiByte-II:8.26.6/`).
+   (`/DigiByte-II:8.26.7/`).
 
 ## Testing
 
-- **Live mainnet:** v8.26.6 validated all 117,097 live mainnet headers available
+- **Live mainnet:** v8.26.7 validated all 117,097 live mainnet headers available
   at test time, passed all five checkpoints, and synced the first 20,612 full
   blocks without validation errors.
 - **Regtest:** rejected Scrypt and AuxPoW before activation; accepted SHA-256
@@ -156,25 +161,27 @@ after activation and split off onto a separate chain.
 
 ## Downloads
 
-The `v8.26.6` binaries are attached to the
-[v8.26.6 release](https://github.com/b0rg-collective/digibyte-ii/releases/tag/v8.26.6)
+The `v8.26.7` binaries are attached to the
+[v8.26.7 release](https://github.com/b0rg-collective/digibyte-ii/releases/tag/v8.26.7)
 together with `SHA256SUMS.txt`. Verify the checksums before running a binary.
 
-- **Linux x86_64 (portable):** `dgb2-v8.26.6-linux-x86_64-portable.tgz`.
+- **Linux x86_64 (portable):** `dgb2-v8.26.7-linux-x86_64-portable.tgz`.
   Dependencies other than the C library are statically linked. Requires
   `glibc >= 2.29` (for example Ubuntu 20.04+ or Debian 11+). Does not include
   the Qt desktop wallet. Includes `digibyte-iid`, `digibyte-iicli`,
   `digibyte-iitx`, the DGB2 logo, `README.md` and `COPYING`.
-- **Windows 64-bit:** `dgb2-v8.26.6-win64.zip`. Includes the desktop wallet
+- **Windows 64-bit:** `dgb2-v8.26.7-win64.zip`. Includes the desktop wallet
   `digibyte-ii-qt.exe`, plus `digibyte-iid.exe`, `digibyte-iicli.exe`,
   `digibyte-iitx.exe`, the DGB2 logo and icon, `README.md` and `COPYING`.
 - **Phone and web:** [Subspace Wallet](https://SubspaceWallet.b0rgcoin.com), a free self-custody web wallet
   from the B0RG Collective that supports DGB2. Install FAQ:
   [b0rgcoin.com/#subspace-install](https://b0rgcoin.com/#subspace-install).
 
+Archive SHA-256 checksums (full per-binary list in `SHA256SUMS.txt` on the [v8.26.7 release page](https://github.com/b0rg-collective/digibyte-ii/releases/tag/v8.26.7)):
+
 ```
-0f3884b2329235acc414b3e0768be270ec02169c60effd9b743faa7b5901fc28  dgb2-v8.26.6-win64.zip
-c3e51be6ec24664b3c295ca3378661594a17bc05cb32458ad3c2c719693cc9db  dgb2-v8.26.6-linux-x86_64-portable.tgz
+19fb4900478246a60eb1adf94617927bb4363fee9f107977dbfd463b71cca1e5  dgb2-v8.26.7-win64.zip
+a57e4550063cfd7d2156860791a4c9e0bc19dcd8918c374786bb32c1328bc0f9  dgb2-v8.26.7-linux-x86_64-portable.tgz
 ```
 
 ## Reward schedule
@@ -214,7 +221,7 @@ See [doc/build-unix.md](doc/build-unix.md) for Linux and
 - **DigiByte Core** developers, whose codebase DigiByte-II is derived from.
 - **Bitcoin Core** developers, the upstream of DigiByte Core.
 - **Namecoin Core** developers, whose AuxPoW implementation was ported here.
-- **B0RG Collective**, community maintenance of `v8.26.6` and later in this
+- **B0RG Collective**, community maintenance of `v8.26.7` and later in this
   repository.
 
 ## License

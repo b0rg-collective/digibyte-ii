@@ -88,15 +88,22 @@ public:
         consensus.CSVHeight = 1;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        // Single activation constant for DGB2 v8.26.6 (SHA-256 + Scrypt AuxPoW).
-        // Set ~720 blocks (~12 hours at 60s) ahead of live height when cutting the final release.
-        static constexpr int MAINNET_AUXPOW_SCRYPT_ACTIVATION_HEIGHT = 117900;
+        // Single activation constant for DGB2 v8.26.7 (SHA-256 + Scrypt AuxPoW).
+        // Moved from 117,900 (superseded v8.26.6) to 119,500 (~3.5 days out) to include
+        // Scrypt initial difficulty and 2-algo per-algo timing fixes.
+        static constexpr int MAINNET_AUXPOW_SCRYPT_ACTIVATION_HEIGHT = 119500;
         consensus.nAuxpowChainId = 3426; // 0x0D62 ("DGB2"), unused across known AuxPoW chains
         consensus.nAuxpowStartHeight = MAINNET_AUXPOW_SCRYPT_ACTIVATION_HEIGHT;
         consensus.fStrictChainId = true;
 
         consensus.powLimit = ArithToUint256(~arith_uint256(0) >> 20);
         consensus.initialTarget[ALGO_ODO] = ArithToUint256(~arith_uint256(0) >> 40); // 256 difficulty
+        // Scrypt starting target at AuxPoW activation (height 119,500):
+        // ~0 >> 59 => compact 0x191fffff, expected hashes/block = 2^59 ~= 5.765e17
+        // (~134.2M in standard diff-1 units). At 300s per-algo target spacing this
+        // corresponds to ~1.92 PH/s of merged LTC/Scrypt hashrate, erring high above
+        // 1 PH/s because V2 adjusts down faster (40%/block) than up (20%/block).
+        consensus.initialTarget[ALGO_SCRYPT] = ArithToUint256(~arith_uint256(0) >> 59);
         consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
         consensus.nPowTargetSpacing = 60; // 60 seconds
         consensus.fPowAllowMinDifficultyBlocks = false;
@@ -153,6 +160,12 @@ public:
         consensus.nMaxActualTimespanV3 = consensus.nAveragingTargetTimespan * (100 + consensus.nMaxAdjustDownV3) / 100;
         consensus.nMinActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 - consensus.nMaxAdjustUpV4) / 100;
         consensus.nMaxActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 + consensus.nMaxAdjustDownV4) / 100;
+        // From nAuxpowStartHeight (2 active algos: SHA-256 + Scrypt), double per-algo target spacing
+        // (150s -> 300s) so combined chain block time stays ~150s and daily issuance is unchanged.
+        consensus.multiAlgoTargetSpacingAuxpow = consensus.multiAlgoTargetSpacing * 2;
+        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingInterval * consensus.multiAlgoTargetSpacingAuxpow;
+        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100;
+        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100;
 
         consensus.nLocalTargetAdjustment = 4; //target adjustment per algo
         consensus.nLocalDifficultyAdjustment = 4; //local difficulty adjustment
@@ -303,6 +316,12 @@ public:
         consensus.nMaxActualTimespanV3 = consensus.nAveragingTargetTimespan * (100 + consensus.nMaxAdjustUpV3) / 100;
         consensus.nMinActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 - consensus.nMaxAdjustUpV4) / 100;
         consensus.nMaxActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 + consensus.nMaxAdjustUpV4) / 100;
+        // From nAuxpowStartHeight (2 active algos: SHA-256 + Scrypt), double per-algo target spacing
+        // (150s -> 300s) so combined chain block time stays ~150s and daily issuance is unchanged.
+        consensus.multiAlgoTargetSpacingAuxpow = consensus.multiAlgoTargetSpacing * 2;
+        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingInterval * consensus.multiAlgoTargetSpacingAuxpow;
+        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100;
+        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100;
         consensus.nLocalTargetAdjustment = 4; // target adjustment per algo
         consensus.nLocalDifficultyAdjustment = 4; // difficulty adjustment per algo
 
@@ -469,6 +488,12 @@ public:
         consensus.nMaxActualTimespanV3 = consensus.nAveragingTargetTimespan * (100 + consensus.nMaxAdjustUpV3) / 100;
         consensus.nMinActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 - consensus.nMaxAdjustUpV4) / 100;
         consensus.nMaxActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 + consensus.nMaxAdjustUpV4) / 100;
+        // From nAuxpowStartHeight (2 active algos: SHA-256 + Scrypt), double per-algo target spacing
+        // (150s -> 300s) so combined chain block time stays ~150s and daily issuance is unchanged.
+        consensus.multiAlgoTargetSpacingAuxpow = consensus.multiAlgoTargetSpacing * 2;
+        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingInterval * consensus.multiAlgoTargetSpacingAuxpow;
+        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100;
+        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100;
         consensus.nLocalTargetAdjustment = 4; // target adjustment per algo
         consensus.nLocalDifficultyAdjustment = 4; // difficulty adjustment per algo
         
@@ -603,6 +628,12 @@ public:
         consensus.nMaxActualTimespanV3 = consensus.nAveragingTargetTimespan * (100 + consensus.nMaxAdjustUpV3) / 100;
         consensus.nMinActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 - consensus.nMaxAdjustUpV4) / 100;
         consensus.nMaxActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 + consensus.nMaxAdjustUpV4) / 100;
+        // From nAuxpowStartHeight (2 active algos: SHA-256 + Scrypt), double per-algo target spacing
+        // (150s -> 300s) so combined chain block time stays ~150s and daily issuance is unchanged.
+        consensus.multiAlgoTargetSpacingAuxpow = consensus.multiAlgoTargetSpacing * 2;
+        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingInterval * consensus.multiAlgoTargetSpacingAuxpow;
+        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100;
+        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100;
         consensus.nLocalTargetAdjustment = 4; // target adjustment per algo
         consensus.nLocalDifficultyAdjustment = 4; // difficulty adjustment per algo
         

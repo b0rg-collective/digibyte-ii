@@ -152,6 +152,8 @@ struct Params {
     int64_t multiAlgoTargetSpacingV4;
     int64_t nAveragingTargetTimespan;
     int64_t nAveragingTargetTimespanV4;
+    int64_t multiAlgoTargetSpacingAuxpow{0};
+    int64_t nAveragingTargetTimespanAuxpow{0};
 
     int64_t nMaxAdjustDown;
     int64_t nMaxAdjustUp;
@@ -166,6 +168,8 @@ struct Params {
     int64_t nMaxActualTimespanV3;
     int64_t nMinActualTimespanV4;
     int64_t nMaxActualTimespanV4;
+    int64_t nMinActualTimespanAuxpow{0};
+    int64_t nMaxActualTimespanAuxpow{0};
 
     int64_t nLocalTargetAdjustment;
     int64_t nLocalDifficultyAdjustment;

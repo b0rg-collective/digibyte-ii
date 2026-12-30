@@ -114,19 +114,27 @@ unsigned int GetNextWorkRequiredV2(const CBlockIndex* pindexLast, const Consensu
         return InitialDifficulty(params, algo);
     }
 
+    // Height-gated post-activation per-algo target timespan (2 active algos: SHA-256 + Scrypt).
+    // Pre-activation heights (< nAuxpowStartHeight) use the original timespan unchanged.
+    const int nNextHeight = pindexLast->nHeight + 1;
+    const bool fAuxpowActive = (params.nAveragingTargetTimespanAuxpow > 0 && nNextHeight >= params.nAuxpowStartHeight);
+    const int64_t nTargetTimespan = fAuxpowActive ? params.nAveragingTargetTimespanAuxpow : params.nAveragingTargetTimespan;
+    const int64_t nMinTimespan = fAuxpowActive ? params.nMinActualTimespanAuxpow : params.nMinActualTimespan;
+    const int64_t nMaxTimespan = fAuxpowActive ? params.nMaxActualTimespanAuxpow : params.nMaxActualTimespan;
+
     // Limit adjustment step
     int64_t nActualTimespan = pindexPrev->GetBlockTime() - pindexFirst->GetBlockTime();
-    if (nActualTimespan < params.nMinActualTimespan)
-        nActualTimespan = params.nMinActualTimespan;
-    if (nActualTimespan > params.nMaxActualTimespan)
-        nActualTimespan = params.nMaxActualTimespan;
+    if (nActualTimespan < nMinTimespan)
+        nActualTimespan = nMinTimespan;
+    if (nActualTimespan > nMaxTimespan)
+        nActualTimespan = nMaxTimespan;
 
     // Retarget
 
     arith_uint256 bnNew;
     bnNew.SetCompact(pindexPrev->nBits);
     bnNew *= nActualTimespan;
-    bnNew /= params.nAveragingTargetTimespan;
+    bnNew /= nTargetTimespan;
 
     if (bnNew > UintToArith256(params.powLimit))
     {
