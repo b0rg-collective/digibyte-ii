@@ -326,13 +326,13 @@ BOOST_AUTO_TEST_CASE(dgb2_scrypt_initial_target)
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& params = chainParams->GetConsensus();
 
-    // Mainnet must define a realistic initialTarget for ALGO_SCRYPT (~0 >> 59, compact 0x191fffff),
+    // Mainnet must define a realistic initialTarget for ALGO_SCRYPT (~0 >> 40, compact 0x1c00ffff),
     // much harder than powLimit (~0 >> 20, compact 0x1e0fffff).
     auto it = params.initialTarget.find(ALGO_SCRYPT);
     BOOST_REQUIRE(it != params.initialTarget.end());
     const unsigned int expectedScryptCompact = UintToArith256(it->second).GetCompact();
     const unsigned int powLimitCompact = UintToArith256(params.powLimit).GetCompact();
-    BOOST_CHECK_EQUAL(expectedScryptCompact, 0x191fffffU);
+    BOOST_CHECK_EQUAL(expectedScryptCompact, 0x1c00ffffU);
     BOOST_CHECK_NE(expectedScryptCompact, powLimitCompact);
     BOOST_CHECK(UintToArith256(it->second) < UintToArith256(params.powLimit));
 
@@ -436,8 +436,8 @@ BOOST_AUTO_TEST_CASE(dgb2_dual_algo_chain_rate_simulation)
     // Start with 15 pre-activation SHA-256 blocks ending at height 119,499 at equilibrium (~166.67s/block).
     const unsigned int shaInitBits = 0x1a040000;
     const double shaHashrate = expectedHashes(shaInitBits) / (1500.0 / 9.0);
-    // Scrypt hashrate = 1.5 PH/s (realistic LTC merge-mining pool cluster)
-    const double scryptHashrate = 1.5e15;
+    // Scrypt hashrate = 1.2 GH/s (expected initial merged-Scrypt hashrate)
+    const double scryptHashrate = 1.2e9;
 
     const int preBlocks = 15;
     const int simBlocks = 600;

@@ -3,8 +3,17 @@
 ## DigiByte-II Core v8.26.7 — Community SHA-256 & Scrypt AuxPoW Upgrade (Supersedes v8.26.6)
 
 > **Important:** `v8.26.7` supersedes `v8.26.6`. **Do not run v8.26.6.** Activation has moved from block `117,900` to block **`119,500`**, with two consensus fixes before activation (reported during pre-activation review by Shears Mining):
-> 1. **Realistic Scrypt starting difficulty:** Sets `consensus.initialTarget[ALGO_SCRYPT] = ~0 >> 59` (compact `0x191fffff`, expected hashes/block `2^59 ≈ 5.765e17`, ~134.2M diff, sized for ~1.92 PH/s at 300s/block) so the first 10 Scrypt blocks cannot be mined at minimum difficulty.
+> 1. **Realistic Scrypt starting difficulty:** Sets `consensus.initialTarget[ALGO_SCRYPT] = ~0 >> 40` (compact `0x1c00ffff`), sized for the initial merged-Scrypt hashrate. Details follow.
 > 2. **Unchanged daily issuance (~150s chain blocks):** From block `119,500`, V2 per-algorithm target spacing doubles from 150s to **300s** (`nAveragingTargetTimespanAuxpow = 3000s`) so SHA-256 + Scrypt together maintain **~150s combined chain blocks** and the same daily issuance as today. SHA-256 difficulty retargets smoothly across the switch (clamped to V2's 20% max adjustment per block). If only SHA-256 is mined, the chain runs at ~300s until Scrypt hashrate joins.
+
+### Scrypt starting difficulty
+
+**Scrypt starting difficulty:** `consensus.initialTarget[ALGO_SCRYPT] = ArithToUint256(~arith_uint256(0) >> 40)`, compact `nBits = 0x1c00ffff`. This is about `2^40 ≈ 1.1 × 10^12` hashes per block, 2^20 = 1,048,576 times harder than `powLimit` (`~0 >> 20`), and applies to each of the first 10 Scrypt blocks.
+
+- **Expected initial hashrate:** the pools expected to merge-mine DGB2 Scrypt at first provide about **1.2 GH/s** in total (range about 0.6–1.4 GH/s). At 1.2 GH/s, `2^40 / 1.2e9 ≈ 916 seconds`, about **15 minutes per block**. At 0.6 GH/s it is about **30 minutes per block**. The 10-block startup therefore takes about **2.5–5 hours**.
+- **After the first 10 Scrypt blocks:** V2 adjusts toward the 300-second Scrypt target. The target can increase by up to 40% per adjustment (`nMaxAdjustDown = 40`), lowering difficulty by up to about 29% per adjustment (difficulty × 1/1.4).
+- **Large outside pool:** if an outside pool joins with about 10–100 TH/s, V2 can raise difficulty by up to 25% per adjustment (`nMaxAdjustUp = 20`, target × 0.8). Reaching the 300-second target takes `log(H × 300 / 2^40) / log(1.25)`, about 36 adjustments at 10 TH/s and 46 at 100 TH/s, or roughly **40–50 blocks**, which limits the run of easier blocks.
+- **Why not err high:** V2 holds `InitialDifficulty()` until 10 Scrypt blocks exist, so it cannot reduce a starting difficulty before then. A target that is too high can deadlock Scrypt: every one of the first 10 blocks must be found at that difficulty. The previously published value, `~0 >> 59`, was sized for 1.92 PH/s; at 1.2 GH/s it would take about 5,560 days (over 15 years) per block, so Scrypt would effectively never start. Starting closer to the actual initial hashrate avoids that deadlock.
 
 This is a **community maintenance release** from [b0rg-collective/digibyte-ii](https://github.com/b0rg-collective/digibyte-ii), maintained by **B0RG Collective**. It builds on DigiByte-II Core `v8.26.5` (commit `974373c`) from [DigiByte-II-Dev/DigiByte-II-Core](https://github.com/DigiByte-II-Dev/DigiByte-II-Core). It is not an official release of the original DigiByte-II developer or of the DigiByte project.
 
@@ -97,15 +106,15 @@ This release is a **hard fork at height 119,500**. Every node, pool, explorer, e
 ### SHA256 checksums
 
 ```
-48b57692fda4b562e1e9c7ba54d1a3222248b83e2523ad23668a0ac2f5c70a7a  dgb2-v8.26.7-linux-x86_64-portable/digibyte-iid
+bac6efd8e8ada5fd3ae954e928da4ce92e346edd37287e8363d1ace5abd2216a  dgb2-v8.26.7-linux-x86_64-portable/digibyte-iid
 38fddac1fc7373f679a9339a8c90ff8eea29e5121202eb746a10d7eaeaf084e4  dgb2-v8.26.7-linux-x86_64-portable/digibyte-iicli
-ffc4c968b9075e5056c995359e9bf9a66e01714d8a94503205b49c43d3965f27  dgb2-v8.26.7-linux-x86_64-portable/digibyte-iitx
-a57e4550063cfd7d2156860791a4c9e0bc19dcd8918c374786bb32c1328bc0f9  dgb2-v8.26.7-linux-x86_64-portable.tgz
-1a4b1fb7f5076c6a15e1f95a8f99b5998b8ddb8767f5258b8a6f0d22458a5941  dgb2-v8.26.7-win64/digibyte-iid.exe
-1ad17d6fa63e8a14a415c38deeb401c29cf7bef44cb114df4e9871222c74bd2a  dgb2-v8.26.7-win64/digibyte-iicli.exe
-7a8fbc411b3c86b823c192f510d1403d7c6cb1dabb16765c7fca9731a57f3330  dgb2-v8.26.7-win64/digibyte-iitx.exe
-48f9aff84533532c02edf981bc37d10cfedca7abe317d5bbe5122393f709dc94  dgb2-v8.26.7-win64/digibyte-ii-qt.exe
-19fb4900478246a60eb1adf94617927bb4363fee9f107977dbfd463b71cca1e5  dgb2-v8.26.7-win64.zip
+1ac81fb311683b4d7a8a9f109b0b1689f7eeeebccb844a00dcc49639c334be3f  dgb2-v8.26.7-linux-x86_64-portable/digibyte-iitx
+e4ef02376f44077fc14b558be7914d199d999e080553deea7b76a45db8462862  dgb2-v8.26.7-linux-x86_64-portable.tgz
+b08d6b61b23dd5b5559e3d4512e33d04f4f99dda31047fcc82196a4453e73ac2  dgb2-v8.26.7-win64/digibyte-iid.exe
+537f89f935d253858b94bb065095cce8e4c434207f2cfec8554c219d3f3fd81a  dgb2-v8.26.7-win64/digibyte-iicli.exe
+45677d8930b054ad142f04c8ede994c036dbc24d27b6b760d9b90c43798168f2  dgb2-v8.26.7-win64/digibyte-iitx.exe
+fc90dc31f53cc321ba58f4425824f1a08896ab0c298a342b32daffc01ae917ea  dgb2-v8.26.7-win64/digibyte-ii-qt.exe
+4fc0c2c901b181624770baea4fb8eb354d4935fcdaf44eaa2409df252462e145  dgb2-v8.26.7-win64.zip
 d67fe4a397fc8fac6c95ef067114482804f55003777e57be7284615b17a18680  dgb2-logo-256.png
 83dc46ad5b1253d70b81feffa994d3e29000d17b1d3c5cada589be9eb4af776e  dgb2-logo.ico
 ```

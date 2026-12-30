@@ -57,7 +57,7 @@ the same wallets and addresses.
 ### Consensus fixes over superseded v8.26.6 (skip v8.26.6)
 
 - **Activation moved to block 119,500** (from 117,900 in superseded v8.26.6). Nodes on v8.26.7 and v8.26.5 reject Scrypt and AuxPoW blocks before 119,500.
-- **Realistic Scrypt starting difficulty:** Sets `consensus.initialTarget[ALGO_SCRYPT] = ~0 >> 59` (compact `0x191fffff`, ~134.2M diff, sized for ~1.92 PH/s at 300s/block) so the first 10 Scrypt blocks after activation cannot be mined at minimum difficulty.
+- **Realistic Scrypt starting difficulty:** Sets `consensus.initialTarget[ALGO_SCRYPT] = ~0 >> 40` (compact `0x1c00ffff`, about 2^40 ≈ 1.1e12 hashes per block, sized for ~1.2 GH/s) so the first 10 Scrypt blocks after activation can be mined by the initial pools, without starting at minimum difficulty.
 - **Unchanged daily issuance (~150s chain blocks):** From block **119,500**, per-algorithm V2 target spacing doubles from 150s to **300s** (averaging timespan 3,000s over 10 blocks) so SHA-256 + Scrypt together maintain **~150s combined chain blocks** and the exact same daily issuance as today. SHA-256 difficulty retargets smoothly across the switch (clamped to V2's normal 20% max adjustment per block). If only SHA-256 is mined, the chain runs at ~300s until Scrypt hashrate joins.
 
 ## SHA-256 and Scrypt AuxPoW overview
@@ -180,8 +180,8 @@ together with `SHA256SUMS.txt`. Verify the checksums before running a binary.
 Archive SHA-256 checksums (full per-binary list in `SHA256SUMS.txt` on the [v8.26.7 release page](https://github.com/b0rg-collective/digibyte-ii/releases/tag/v8.26.7)):
 
 ```
-19fb4900478246a60eb1adf94617927bb4363fee9f107977dbfd463b71cca1e5  dgb2-v8.26.7-win64.zip
-a57e4550063cfd7d2156860791a4c9e0bc19dcd8918c374786bb32c1328bc0f9  dgb2-v8.26.7-linux-x86_64-portable.tgz
+4fc0c2c901b181624770baea4fb8eb354d4935fcdaf44eaa2409df252462e145  dgb2-v8.26.7-win64.zip
+e4ef02376f44077fc14b558be7914d199d999e080553deea7b76a45db8462862  dgb2-v8.26.7-linux-x86_64-portable.tgz
 ```
 
 ## Reward schedule

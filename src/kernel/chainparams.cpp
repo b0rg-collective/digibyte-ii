@@ -99,11 +99,14 @@ public:
         consensus.powLimit = ArithToUint256(~arith_uint256(0) >> 20);
         consensus.initialTarget[ALGO_ODO] = ArithToUint256(~arith_uint256(0) >> 40); // 256 difficulty
         // Scrypt starting target at AuxPoW activation (height 119,500):
-        // ~0 >> 59 => compact 0x191fffff, expected hashes/block = 2^59 ~= 5.765e17
-        // (~134.2M in standard diff-1 units). At 300s per-algo target spacing this
-        // corresponds to ~1.92 PH/s of merged LTC/Scrypt hashrate, erring high above
-        // 1 PH/s because V2 adjusts down faster (40%/block) than up (20%/block).
-        consensus.initialTarget[ALGO_SCRYPT] = ArithToUint256(~arith_uint256(0) >> 59);
+        // ~0 >> 40 => compact 0x1c00ffff, expected hashes/block = 2^40 ~= 1.1e12.
+        // Sized for the initial merged-Scrypt hashrate of ~1.2 GH/s (0.6-1.4 GH/s):
+        // ~15 min/block at 1.2 GH/s and ~30 min/block at 0.6 GH/s, so the first
+        // 10 Scrypt blocks (all at this fixed target) take ~2.5-5 hours.
+        // V2 cannot lower difficulty before those 10 blocks, so a target set too
+        // high would stop Scrypt blocks entirely. Afterwards V2 drops the target
+        // toward 300s (target * 1.4 at most) or raises difficulty by up to 25%.
+        consensus.initialTarget[ALGO_SCRYPT] = ArithToUint256(~arith_uint256(0) >> 40);
         consensus.nPowTargetTimespan = 14 * 24 * 60 * 60; // two weeks
         consensus.nPowTargetSpacing = 60; // 60 seconds
         consensus.fPowAllowMinDifficultyBlocks = false;
