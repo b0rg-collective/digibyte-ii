@@ -1054,7 +1054,7 @@ if BUILD_DIGIBYTE_LIBS
 lib_LTLIBRARIES += $(LIBDIGIBYTECONSENSUS)
 
 include_HEADERS = script/digibyteconsensus.h
-libdigibyteconsensus_la_SOURCES = support/cleanse.cpp $(crypto_libdigibyte_crypto_base_la_SOURCES) $(libdigibyte_consensus_a_SOURCES)
+libdigibyteconsensus_la_SOURCES = support/cleanse.cpp support/consensus_logging.cpp $(crypto_libdigibyte_crypto_base_la_SOURCES) $(libdigibyte_consensus_a_SOURCES)
 
 libdigibyteconsensus_la_LDFLAGS = $(AM_LDFLAGS) -no-undefined $(RELDFLAGS)
 libdigibyteconsensus_la_LIBADD = $(LIBSECP256K1)
