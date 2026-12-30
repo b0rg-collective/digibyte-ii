@@ -32,7 +32,17 @@ FUZZ_TARGET(chain)
         (void)disk_block_index->IsValid();
     }
 
-    const CBlockHeader block_header = disk_block_index->GetBlockHeader();
+    // Reconstruct the header directly: this fuzz target has no block manager
+    // or on-disk blocks from which to read AuxPoW data.
+    CBlockHeader block_header;
+    block_header.nVersion = disk_block_index->nVersion;
+    if (disk_block_index->pprev) {
+        block_header.hashPrevBlock = disk_block_index->pprev->GetBlockHash();
+    }
+    block_header.hashMerkleRoot = disk_block_index->hashMerkleRoot;
+    block_header.nTime = disk_block_index->nTime;
+    block_header.nBits = disk_block_index->nBits;
+    block_header.nNonce = disk_block_index->nNonce;
     (void)CDiskBlockIndex{*disk_block_index};
     (void)disk_block_index->BuildSkip();
 
