@@ -223,15 +223,15 @@ public:
         // vSeeds.emplace_back("dg1-seed.b0rgcoin.com");
         vSeeds.clear();
 
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,30);
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,75); // One of None (1x0): P2PKH addresses start with X
         base58Prefixes[SCRIPT_ADDRESS_OLD] = std::vector<unsigned char>(1,5);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,63);
-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,128);
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,80); // One of None (1x0): P2SH addresses start with Z
+        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,203); // One of None (1x0): WIF starts with 7 (uncompressed) / X (compressed). Legacy DGB2 WIFs (128) still decode, see DecodeSecret
         base58Prefixes[SECRET_KEY_OLD] = std::vector<unsigned char>(1,158);
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x88, 0xB2, 0x1E};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x88, 0xAD, 0xE4};
 
-        bech32_hrp = "dgb2";
+        bech32_hrp = "1x0";
 
         // Do not bootstrap from baked-in seed snapshots from another network lineage.
         // Rely on explicitly managed DNS seeds for DigiByte-II.
@@ -394,13 +394,13 @@ public:
         // TBD: add DG1 testnet DNS seeds when ready
         vSeeds.clear();
 
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,126);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,140);
-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,254);
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,65); // One of None (1x0) test networks: P2PKH addresses start with T
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,73); // One of None (1x0) test networks: P2SH addresses start with W
+        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239); // One of None (1x0) test networks: WIF starts with 9 / c. Legacy DGB2 test WIFs (254) still decode
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
 
-        bech32_hrp = "dgb2t";
+        bech32_hrp = "t1x0";
 
         // Do not bootstrap testnet from baked-in fixed seed snapshots.
         vFixedSeeds.clear();
@@ -579,13 +579,13 @@ public:
         };
 
         // DigiByte: Use same prefixes as testnet for signet
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,126);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,140);
-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,254);
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,65); // One of None (1x0) test networks: P2PKH addresses start with T
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,73); // One of None (1x0) test networks: P2SH addresses start with W
+        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239); // One of None (1x0) test networks: WIF starts with 9 / c. Legacy DGB2 test WIFs (254) still decode
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
 
-        bech32_hrp = "dgb2t";
+        bech32_hrp = "t1x0";
 
         fDefaultConsistencyChecks = false;
         m_is_mockable_chain = false;
@@ -788,13 +788,13 @@ public:
             0
         };
 
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,126);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,140);
-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,254);
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,65); // One of None (1x0) test networks: P2PKH addresses start with T
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,73); // One of None (1x0) test networks: P2SH addresses start with W
+        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239); // One of None (1x0) test networks: WIF starts with 9 / c. Legacy DGB2 test WIFs (254) still decode
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x35, 0x87, 0xCF};
         base58Prefixes[EXT_SECRET_KEY] = {0x04, 0x35, 0x83, 0x94};
 
-        bech32_hrp = "dgb2rt";
+        bech32_hrp = "r1x0";
     }
 };
 

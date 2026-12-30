@@ -137,7 +137,7 @@ void setupAddressWidget(QValidatedLineEdit *widget, QWidget *parent)
     // We don't want translators to use own addresses in translations
     // and this is the only place, where this address is supplied.
     widget->setPlaceholderText(QObject::tr("Enter a One of None address (e.g. %1)").arg(
-        QStringLiteral("dgb21q43z9j7tr7dl632srqaqsumh9w90tzra3x")));
+        QStringLiteral("1x01q43z9j7tr7dl632srqaqsumh9w90tzra3x")));
     widget->setValidator(new DigiByteAddressEntryValidator(parent));
     widget->setCheckValidator(new DigiByteAddressCheckValidator(parent));
 }

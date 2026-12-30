@@ -1238,9 +1238,9 @@ static RPCHelpMan createauxblock()
             },
         },
         RPCExamples{
-            HelpExampleCli("createauxblock", "\"dgb21q...\"")
-            + HelpExampleCli("createauxblock", "\"dgb21q...\" \"scrypt\"")
-            + HelpExampleRpc("createauxblock", "\"dgb21q...\", \"sha256d\"")
+            HelpExampleCli("createauxblock", "\"1x01q...\"")
+            + HelpExampleCli("createauxblock", "\"1x01q...\" \"scrypt\"")
+            + HelpExampleRpc("createauxblock", "\"1x01q...\", \"sha256d\"")
         },
         [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
 {

@@ -215,10 +215,25 @@ CKey DecodeSecret(const std::string& str)
     std::vector<unsigned char> data;
     if (DecodeBase58Check(str, data, 34)) {
         const std::vector<unsigned char>& privkey_prefix = Params().Base58Prefix(CChainParams::SECRET_KEY);
-        if ((data.size() == 32 + privkey_prefix.size() || (data.size() == 33 + privkey_prefix.size() && data.back() == 1)) &&
-            std::equal(privkey_prefix.begin(), privkey_prefix.end(), data.begin())) {
-            bool compressed = data.size() == 33 + privkey_prefix.size();
-            key.Set(data.begin() + privkey_prefix.size(), data.begin() + privkey_prefix.size() + 32, compressed);
+        auto matches_prefix = [&](unsigned char prefix) {
+            return !data.empty() && data[0] == prefix &&
+                   (data.size() == 33 || (data.size() == 34 && data.back() == 1));
+        };
+        if (privkey_prefix.size() == 1 && matches_prefix(privkey_prefix[0])) {
+            bool compressed = data.size() == 34;
+            key.Set(data.begin() + 1, data.begin() + 33, compressed);
+        } else {
+            // One of None (1x0): also accept legacy DigiByte-II (DGB2) WIF encodings so keys
+            // exported from a DGB2 wallet can be imported directly. Private keys are stored raw
+            // in wallet.dat, so loading a DGB2 wallet file needs no conversion at all.
+            // DGB2 mainnet: 128 (and the historical DigiByte "old" value 158); DGB2 test networks: 254.
+            for (unsigned char legacy : {128, 158, 254}) {
+                if (matches_prefix(static_cast<unsigned char>(legacy))) {
+                    bool compressed = data.size() == 34;
+                    key.Set(data.begin() + 1, data.begin() + 33, compressed);
+                    break;
+                }
+            }
         }
     }
     if (!data.empty()) {
