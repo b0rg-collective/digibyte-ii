@@ -121,7 +121,7 @@ struct Params {
     uint256 powLimit;
     /** AuxPoW merge-mining parameters */
     int nAuxpowChainId{3426};
-    int nAuxpowStartHeight{0};
+    int nAuxpowStartHeight{std::numeric_limits<int>::max()};
     bool fStrictChainId{true};
     std::map<int, uint256> initialTarget;
     bool fPowAllowMinDifficultyBlocks;

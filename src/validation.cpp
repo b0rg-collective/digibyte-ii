@@ -61,6 +61,7 @@
 #include <warnings.h>
 
 #include <algorithm>
+#include <limits>
 #include <cassert>
 #include <chrono>
 #include <deque>
@@ -1837,6 +1838,9 @@ bool IsAlgoActive(const CBlockIndex* pindexPrev, const Consensus::Params& consen
         return true;
     }
     if (algo == ALGO_SCRYPT) {
+        if (consensus.nAuxpowStartHeight == std::numeric_limits<int>::max()) {
+            return false;
+        }
         const int nHeight = pindexPrev ? pindexPrev->nHeight + 1 : 0;
         return nHeight >= consensus.nAuxpowStartHeight;
     }
@@ -4119,10 +4123,12 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-algo",
                              strprintf("algorithm %s is not active at height %d", GetAlgoName(algo), nHeight));
     }
-    if (block.IsAuxpow() && nHeight < consensusParams.nAuxpowStartHeight) {
+    if (block.IsAuxpow() && (consensusParams.nAuxpowStartHeight == std::numeric_limits<int>::max() || nHeight < consensusParams.nAuxpowStartHeight)) {
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-version-auxpow",
-                             strprintf("AuxPoW block rejected before activation height %d (got height %d)",
-                                       consensusParams.nAuxpowStartHeight, nHeight));
+                             consensusParams.nAuxpowStartHeight == std::numeric_limits<int>::max()
+                                 ? strprintf("AuxPoW is disabled (got height %d)", nHeight)
+                                 : strprintf("AuxPoW block rejected before activation height %d (got height %d)",
+                                             consensusParams.nAuxpowStartHeight, nHeight));
     }
 
     // Check proof of work

@@ -297,218 +297,54 @@ BOOST_AUTO_TEST_CASE(digibyte_difficulty_versions_test)
 }
 
 
-BOOST_AUTO_TEST_CASE(dgb2_auxpow_activation_gating)
+BOOST_AUTO_TEST_CASE(dgb2_auxpow_and_scrypt_disabled)
 {
-    const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
-    const auto& params = chainParams->GetConsensus();
+    for (const ChainType ct : {ChainType::MAIN, ChainType::TESTNET, ChainType::SIGNET, ChainType::REGTEST}) {
+        const auto chainParams = CreateChainParams(*m_node.args, ct);
+        const auto& params = chainParams->GetConsensus();
 
-    BOOST_CHECK_EQUAL(params.nAuxpowStartHeight, 119500);
+        BOOST_CHECK_EQUAL(params.nAuxpowStartHeight, std::numeric_limits<int>::max());
+        BOOST_CHECK_EQUAL(params.nAveragingTargetTimespanAuxpow, 0);
 
-    // Scrypt must be rejected before 119,500 (including old v8.26.6 range 117,900..119,499)
-    // and accepted from 119,500 onward.
-    for (int prevHeight : {0, 117899, 117900, 118500, 119498}) {
-        CBlockIndex prev;
-        prev.nHeight = prevHeight; // next block height = prevHeight + 1 <= 119499
-        BOOST_CHECK(IsAlgoActive(&prev, params, ALGO_SHA256D));
-        BOOST_CHECK(!IsAlgoActive(&prev, params, ALGO_SCRYPT));
-    }
-
-    for (int prevHeight : {119499, 119500, 120000}) {
-        CBlockIndex prev;
-        prev.nHeight = prevHeight; // next block height = prevHeight + 1 >= 119500
-        BOOST_CHECK(IsAlgoActive(&prev, params, ALGO_SHA256D));
-        BOOST_CHECK(IsAlgoActive(&prev, params, ALGO_SCRYPT));
+        // Scrypt must remain inactive and SHA-256d must remain active at all heights.
+        for (int prevHeight : {0, 1, 19, 20, 117899, 117900, 119499, 119500, 120000, 1000000}) {
+            CBlockIndex prev;
+            prev.nHeight = prevHeight;
+            BOOST_CHECK(IsAlgoActive(&prev, params, ALGO_SHA256D));
+            BOOST_CHECK(!IsAlgoActive(&prev, params, ALGO_SCRYPT));
+        }
     }
 }
 
-BOOST_AUTO_TEST_CASE(dgb2_scrypt_initial_target)
+BOOST_AUTO_TEST_CASE(dgb2_sha256_timespan_unchanged_at_119500)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& params = chainParams->GetConsensus();
 
-    // Mainnet must define a realistic initialTarget for ALGO_SCRYPT (~0 >> 40, compact 0x1c00ffff),
-    // much harder than powLimit (~0 >> 20, compact 0x1e0fffff).
-    auto it = params.initialTarget.find(ALGO_SCRYPT);
-    BOOST_REQUIRE(it != params.initialTarget.end());
-    const unsigned int expectedScryptCompact = UintToArith256(it->second).GetCompact();
-    const unsigned int powLimitCompact = UintToArith256(params.powLimit).GetCompact();
-    BOOST_CHECK_EQUAL(expectedScryptCompact, 0x1c00ffffU);
-    BOOST_CHECK_NE(expectedScryptCompact, powLimitCompact);
-    BOOST_CHECK(UintToArith256(it->second) < UintToArith256(params.powLimit));
-
-    // Build a chain ending at height 119,499 with only SHA-256 blocks.
-    std::vector<CBlockIndex> blocks(30);
-    for (int i = 0; i < 20; ++i) {
-        blocks[i].pprev = (i > 0) ? &blocks[i - 1] : nullptr;
-        blocks[i].nHeight = 119480 + i; // ends at 119499
-        blocks[i].nTime = 1767000000 + i * 167;
-        blocks[i].nBits = 0x1a0fffff;
-        blocks[i].nVersion = GetVersionForAlgo(ALGO_SHA256D);
-    }
-
-    // First 10 Scrypt blocks (heights 119,500..119,509) must all require initialTarget[ALGO_SCRYPT].
-    CBlockHeader scryptHeader;
-    scryptHeader.nVersion = GetVersionForAlgo(ALGO_SCRYPT);
-    for (int s = 0; s < 10; ++s) {
-        const CBlockIndex* tip = &blocks[19 + s];
-        scryptHeader.nTime = tip->nTime + 300;
-        unsigned int nBits = GetNextWorkRequired(tip, &scryptHeader, params, ALGO_SCRYPT);
-        BOOST_CHECK_EQUAL(nBits, expectedScryptCompact);
-
-        blocks[20 + s].pprev = const_cast<CBlockIndex*>(tip);
-        blocks[20 + s].nHeight = tip->nHeight + 1;
-        blocks[20 + s].nTime = scryptHeader.nTime;
-        blocks[20 + s].nBits = nBits;
-        blocks[20 + s].nVersion = GetVersionForAlgo(ALGO_SCRYPT);
-    }
-
-    // 11th Scrypt block (height 119,510): 9 gaps * 300s = 2700s vs 3000s target -> slightly harder.
-    scryptHeader.nTime = blocks[29].nTime + 300;
-    unsigned int nBits11 = GetNextWorkRequired(&blocks[29], &scryptHeader, params, ALGO_SCRYPT);
-    arith_uint256 tInitial, t11;
-    tInitial.SetCompact(expectedScryptCompact);
-    t11.SetCompact(nBits11);
-    BOOST_CHECK(t11 < tInitial);
-    // Exact check: 2700 / 3000 = 0.90 of initial target
-    arith_uint256 expected11 = tInitial;
-    expected11 *= 2700;
-    expected11 /= 3000;
-    BOOST_CHECK_EQUAL(nBits11, expected11.GetCompact());
-}
-
-BOOST_AUTO_TEST_CASE(dgb2_sha256_continuity_at_activation)
-{
-    const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
-    const auto& params = chainParams->GetConsensus();
-
-    // Build 15 SHA-256 blocks ending at height 119,498 with exact equilibrium timespan (1500s over 9 gaps).
-    // 9 gaps = 1500s -> 167, 167, 167, 167, 167, 167, 166, 166, 166 (sum = 1500).
-    std::vector<CBlockIndex> blocks(20);
+    // Build 16 SHA-256 blocks ending at height 119,499 spaced by 167s (~1503s over 9 intervals).
+    std::vector<CBlockIndex> blocks(17);
     const unsigned int baseBits = 0x1a040000;
-    int64_t t = 1767000000;
-    for (int i = 0; i < 15; ++i) {
+    uint32_t t = 1700000000;
+    for (int i = 0; i < 16; ++i) {
         blocks[i].pprev = (i > 0) ? &blocks[i - 1] : nullptr;
-        blocks[i].nHeight = 119484 + i; // i=14 => height 119498
-        blocks[i].nTime = t;
+        blocks[i].nHeight = 119484 + i;
+        blocks[i].nTime = t + i * 167;
         blocks[i].nBits = baseBits;
         blocks[i].nVersion = GetVersionForAlgo(ALGO_SHA256D);
-        t += (i % 3 == 2) ? 166 : 167;
     }
 
     CBlockHeader hdr;
     hdr.nVersion = GetVersionForAlgo(ALGO_SHA256D);
-
-    // Block 119,499 (last pre-activation block): timespan = 1500s == target 1500s -> unchanged nBits.
-    hdr.nTime = blocks[14].nTime + 167;
-    unsigned int bits119499 = GetNextWorkRequired(&blocks[14], &hdr, params, ALGO_SHA256D);
-    BOOST_CHECK_EQUAL(bits119499, baseBits);
-
-    blocks[15].pprev = &blocks[14];
-    blocks[15].nHeight = 119499;
-    blocks[15].nTime = hdr.nTime;
-    blocks[15].nBits = bits119499;
-    blocks[15].nVersion = GetVersionForAlgo(ALGO_SHA256D);
-
-    // Block 119,500 (activation height): target timespan doubles to 3000s, min clamp is 2400s.
-    // Smooth retarget: target *= 2400 / 3000 = 0.80 (+25% difficulty, no discontinuous jump).
     hdr.nTime = blocks[15].nTime + 167;
+
+    // Height 119,500 must keep the original 1500s target timespan (no doubling to 3000s).
     unsigned int bits119500 = GetNextWorkRequired(&blocks[15], &hdr, params, ALGO_SHA256D);
-    arith_uint256 bnPrev, bnExpected;
-    bnPrev.SetCompact(baseBits);
-    bnExpected = bnPrev;
-    bnExpected *= 2400;
-    bnExpected /= 3000;
+    arith_uint256 bnBase;
+    bnBase.SetCompact(baseBits);
+    arith_uint256 bnExpected = bnBase;
+    bnExpected *= 1503;
+    bnExpected /= 1500;
     BOOST_CHECK_EQUAL(bits119500, bnExpected.GetCompact());
-}
-
-BOOST_AUTO_TEST_CASE(dgb2_dual_algo_chain_rate_simulation)
-{
-    const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
-    const auto& params = chainParams->GetConsensus();
-
-    // Helper: expected hashes for compact nBits = 2^256 / target.
-    auto expectedHashes = [](unsigned int nBits) -> double {
-        arith_uint256 t;
-        t.SetCompact(nBits);
-        return std::ldexp(1.0, 256) / t.getdouble();
-    };
-
-    // Start with 15 pre-activation SHA-256 blocks ending at height 119,499 at equilibrium (~166.67s/block).
-    const unsigned int shaInitBits = 0x1a040000;
-    const double shaHashrate = expectedHashes(shaInitBits) / (1500.0 / 9.0);
-    // Scrypt hashrate = 1.2 GH/s (expected initial merged-Scrypt hashrate)
-    const double scryptHashrate = 1.2e9;
-
-    const int preBlocks = 15;
-    const int simBlocks = 600;
-    std::vector<CBlockIndex> chain(preBlocks + simBlocks);
-    double curTime = 1767000000.0;
-    for (int i = 0; i < preBlocks; ++i) {
-        chain[i].pprev = (i > 0) ? &chain[i - 1] : nullptr;
-        chain[i].nHeight = 119485 + i; // ends at 119499
-        chain[i].nTime = static_cast<uint32_t>(std::llround(curTime));
-        chain[i].nBits = shaInitBits;
-        chain[i].nVersion = GetVersionForAlgo(ALGO_SHA256D);
-        curTime += 1500.0 / 9.0;
-    }
-
-    double nextShaTime = curTime;
-    double nextScryptTime = curTime; // Scrypt miners join at activation
-    bool shaScheduled = false;
-    bool scryptScheduled = false;
-
-    for (int b = 0; b < simBlocks; ++b) {
-        const size_t curIdx = preBlocks + b;
-        const CBlockIndex* tip = &chain[curIdx - 1];
-        CBlockHeader dummy;
-
-        if (!shaScheduled) {
-            unsigned int shaBits = GetNextWorkRequired(tip, &dummy, params, ALGO_SHA256D);
-            nextShaTime = tip->nTime + expectedHashes(shaBits) / shaHashrate;
-            shaScheduled = true;
-        }
-        if (!scryptScheduled) {
-            unsigned int scryptBits = GetNextWorkRequired(tip, &dummy, params, ALGO_SCRYPT);
-            nextScryptTime = tip->nTime + expectedHashes(scryptBits) / scryptHashrate;
-            scryptScheduled = true;
-        }
-
-        int winner = (nextShaTime <= nextScryptTime) ? ALGO_SHA256D : ALGO_SCRYPT;
-        double winTime = (winner == ALGO_SHA256D) ? nextShaTime : nextScryptTime;
-        unsigned int winBits = GetNextWorkRequired(tip, &dummy, params, winner);
-
-        chain[curIdx].pprev = &chain[curIdx - 1];
-        chain[curIdx].nHeight = tip->nHeight + 1;
-        chain[curIdx].nTime = static_cast<uint32_t>(std::llround(winTime));
-        chain[curIdx].nBits = winBits;
-        chain[curIdx].nVersion = GetVersionForAlgo(winner);
-
-        if (winner == ALGO_SHA256D) {
-            shaScheduled = false;
-        } else {
-            scryptScheduled = false;
-        }
-    }
-
-    // Measure steady-state block rate over the last 400 simulated blocks (~9.5 V2 cycles per algo).
-    const size_t startIdx = chain.size() - 401;
-    const size_t endIdx = chain.size() - 1;
-    const double totalSpan = static_cast<double>(chain[endIdx].nTime - chain[startIdx].nTime);
-    const double avgChainSpacing = totalSpan / 400.0;
-
-    int shaCount = 0, scryptCount = 0;
-    for (size_t i = startIdx + 1; i <= endIdx; ++i) {
-        if (chain[i].GetAlgo() == ALGO_SHA256D) shaCount++;
-        else if (chain[i].GetAlgo() == ALGO_SCRYPT) scryptCount++;
-    }
-
-    // Pre-fork single-algo V2 averages ~155s/block.
-    // Post-fork dual-algo steady state with 300s per-algo target spacing holds ~150-165s/block
-    // (~300-330s per algo), preserving daily issuance with ~50/50 algo split.
-    BOOST_CHECK_GT(avgChainSpacing, 145.0);
-    BOOST_CHECK_LT(avgChainSpacing, 175.0);
-    BOOST_CHECK_GE(shaCount, 170);
-    BOOST_CHECK_GE(scryptCount, 170);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

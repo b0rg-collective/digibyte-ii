@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <limits>
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
@@ -88,10 +89,10 @@ public:
         consensus.CSVHeight = 1;
         consensus.SegwitHeight = 0;
         consensus.MinBIP9WarningHeight = 0;
-        // Single activation constant for DGB2 v8.26.7 (SHA-256 + Scrypt AuxPoW).
-        // Moved from 117,900 (superseded v8.26.6) to 119,500 (~3.5 days out) to include
-        // Scrypt initial difficulty and 2-algo per-algo timing fixes.
-        static constexpr int MAINNET_AUXPOW_SCRYPT_ACTIVATION_HEIGHT = 119500;
+        // Planned SHA-256 + Scrypt AuxPoW merge-mining upgrade (formerly block 119,500)
+        // is CANCELLED in v8.26.9. Keep activation disabled permanently so nodes follow
+        // the existing SHA-256d chain rules indefinitely.
+        static constexpr int MAINNET_AUXPOW_SCRYPT_ACTIVATION_HEIGHT = std::numeric_limits<int>::max();
         consensus.nAuxpowChainId = 3426; // 0x0D62 ("DGB2"), unused across known AuxPoW chains
         consensus.nAuxpowStartHeight = MAINNET_AUXPOW_SCRYPT_ACTIVATION_HEIGHT;
         consensus.fStrictChainId = true;
@@ -163,12 +164,11 @@ public:
         consensus.nMaxActualTimespanV3 = consensus.nAveragingTargetTimespan * (100 + consensus.nMaxAdjustDownV3) / 100;
         consensus.nMinActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 - consensus.nMaxAdjustUpV4) / 100;
         consensus.nMaxActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 + consensus.nMaxAdjustDownV4) / 100;
-        // From nAuxpowStartHeight (2 active algos: SHA-256 + Scrypt), double per-algo target spacing
-        // (150s -> 300s) so combined chain block time stays ~150s and daily issuance is unchanged.
-        consensus.multiAlgoTargetSpacingAuxpow = consensus.multiAlgoTargetSpacing * 2;
-        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingInterval * consensus.multiAlgoTargetSpacingAuxpow;
-        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100;
-        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100;
+        // AuxPoW merge-mining upgrade cancelled in v8.26.9: keep original SHA-256d timing unchanged.
+        consensus.multiAlgoTargetSpacingAuxpow = 0;
+        consensus.nAveragingTargetTimespanAuxpow = 0;
+        consensus.nMinActualTimespanAuxpow = 0;
+        consensus.nMaxActualTimespanAuxpow = 0;
 
         consensus.nLocalTargetAdjustment = 4; //target adjustment per algo
         consensus.nLocalDifficultyAdjustment = 4; //local difficulty adjustment
@@ -279,7 +279,7 @@ public:
         consensus.SegwitHeight = 0; // SEGWIT is always activated on testnet unless overridden
         consensus.MinBIP9WarningHeight = 0;
         consensus.nAuxpowChainId = 3426;
-        consensus.nAuxpowStartHeight = 20;
+        consensus.nAuxpowStartHeight = std::numeric_limits<int>::max();
         consensus.fStrictChainId = true;
         consensus.powLimit = ArithToUint256(~arith_uint256(0) >> 20);
         consensus.initialTarget[ALGO_ODO] = ArithToUint256(~arith_uint256(0) >> 36); // 16 difficulty
@@ -319,12 +319,11 @@ public:
         consensus.nMaxActualTimespanV3 = consensus.nAveragingTargetTimespan * (100 + consensus.nMaxAdjustUpV3) / 100;
         consensus.nMinActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 - consensus.nMaxAdjustUpV4) / 100;
         consensus.nMaxActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 + consensus.nMaxAdjustUpV4) / 100;
-        // From nAuxpowStartHeight (2 active algos: SHA-256 + Scrypt), double per-algo target spacing
-        // (150s -> 300s) so combined chain block time stays ~150s and daily issuance is unchanged.
-        consensus.multiAlgoTargetSpacingAuxpow = consensus.multiAlgoTargetSpacing * 2;
-        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingInterval * consensus.multiAlgoTargetSpacingAuxpow;
-        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100;
-        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100;
+        // AuxPoW merge-mining upgrade cancelled in v8.26.9: keep original SHA-256d timing unchanged.
+        consensus.multiAlgoTargetSpacingAuxpow = 0;
+        consensus.nAveragingTargetTimespanAuxpow = 0;
+        consensus.nMinActualTimespanAuxpow = 0;
+        consensus.nMaxActualTimespanAuxpow = 0;
         consensus.nLocalTargetAdjustment = 4; // target adjustment per algo
         consensus.nLocalDifficultyAdjustment = 4; // difficulty adjustment per algo
 
@@ -491,12 +490,11 @@ public:
         consensus.nMaxActualTimespanV3 = consensus.nAveragingTargetTimespan * (100 + consensus.nMaxAdjustUpV3) / 100;
         consensus.nMinActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 - consensus.nMaxAdjustUpV4) / 100;
         consensus.nMaxActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 + consensus.nMaxAdjustUpV4) / 100;
-        // From nAuxpowStartHeight (2 active algos: SHA-256 + Scrypt), double per-algo target spacing
-        // (150s -> 300s) so combined chain block time stays ~150s and daily issuance is unchanged.
-        consensus.multiAlgoTargetSpacingAuxpow = consensus.multiAlgoTargetSpacing * 2;
-        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingInterval * consensus.multiAlgoTargetSpacingAuxpow;
-        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100;
-        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100;
+        // AuxPoW merge-mining upgrade cancelled in v8.26.9: keep original SHA-256d timing unchanged.
+        consensus.multiAlgoTargetSpacingAuxpow = 0;
+        consensus.nAveragingTargetTimespanAuxpow = 0;
+        consensus.nMinActualTimespanAuxpow = 0;
+        consensus.nMaxActualTimespanAuxpow = 0;
         consensus.nLocalTargetAdjustment = 4; // target adjustment per algo
         consensus.nLocalDifficultyAdjustment = 4; // difficulty adjustment per algo
         
@@ -586,7 +584,7 @@ public:
         consensus.OdoHeight = 600; // DigiByte Odocrypt height
         consensus.MinBIP9WarningHeight = 0;
         consensus.nAuxpowChainId = 3426;
-        consensus.nAuxpowStartHeight = 20;
+        consensus.nAuxpowStartHeight = std::numeric_limits<int>::max();
         consensus.fStrictChainId = true;
         consensus.powLimit = uint256S("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         // Set initial targets for all algorithms (easy difficulty for regtest)
@@ -631,12 +629,11 @@ public:
         consensus.nMaxActualTimespanV3 = consensus.nAveragingTargetTimespan * (100 + consensus.nMaxAdjustUpV3) / 100;
         consensus.nMinActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 - consensus.nMaxAdjustUpV4) / 100;
         consensus.nMaxActualTimespanV4 = consensus.nAveragingTargetTimespanV4 * (100 + consensus.nMaxAdjustUpV4) / 100;
-        // From nAuxpowStartHeight (2 active algos: SHA-256 + Scrypt), double per-algo target spacing
-        // (150s -> 300s) so combined chain block time stays ~150s and daily issuance is unchanged.
-        consensus.multiAlgoTargetSpacingAuxpow = consensus.multiAlgoTargetSpacing * 2;
-        consensus.nAveragingTargetTimespanAuxpow = consensus.nAveragingInterval * consensus.multiAlgoTargetSpacingAuxpow;
-        consensus.nMinActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 - consensus.nMaxAdjustUp) / 100;
-        consensus.nMaxActualTimespanAuxpow = consensus.nAveragingTargetTimespanAuxpow * (100 + consensus.nMaxAdjustDown) / 100;
+        // AuxPoW merge-mining upgrade cancelled in v8.26.9: keep original SHA-256d timing unchanged.
+        consensus.multiAlgoTargetSpacingAuxpow = 0;
+        consensus.nAveragingTargetTimespanAuxpow = 0;
+        consensus.nMinActualTimespanAuxpow = 0;
+        consensus.nMaxActualTimespanAuxpow = 0;
         consensus.nLocalTargetAdjustment = 4; // target adjustment per algo
         consensus.nLocalDifficultyAdjustment = 4; // difficulty adjustment per algo
         

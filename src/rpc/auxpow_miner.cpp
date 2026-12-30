@@ -4,6 +4,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <rpc/auxpow_miner.h>
+#include <limits>
 
 #include <arith_uint256.h>
 #include <auxpow.h>
@@ -43,6 +44,9 @@ void auxMiningCheck(const node::NodeContext& node)
     {
         LOCK(cs_main);
         const auto auxpowStart = Params().GetConsensus().nAuxpowStartHeight;
+        if (auxpowStart == std::numeric_limits<int>::max())
+            throw JSONRPCError(RPC_MISC_ERROR,
+                               "AuxPoW mining is disabled (planned merge-mining upgrade cancelled)");
         if (chainman.ActiveHeight() + 1 < auxpowStart)
             throw JSONRPCError(RPC_MISC_ERROR,
                                strprintf("AuxPoW mining is not active until height %d (current height %d)",
