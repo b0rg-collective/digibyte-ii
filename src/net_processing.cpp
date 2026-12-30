@@ -112,6 +112,11 @@ static constexpr auto BLOCK_STALLING_TIMEOUT_MAX{64s};
 /** Number of headers sent in one getheaders result. We rely on the assumption that if a peer sends
  *  less than this number, we reached its tip. Changing this value is a protocol upgrade. */
 static const unsigned int MAX_HEADERS_RESULTS = 20000;
+/** Maximum serialized byte size of a single HEADERS response message.
+ *  Kept safely below MAX_PROTOCOL_MESSAGE_LENGTH (4 MB) because AuxPoW
+ *  headers are much larger than 81-byte non-AuxPoW headers, while still
+ *  fitting a full MAX_HEADERS_RESULTS (20,000) batch of 81-byte headers (1.62 MB). */
+static constexpr size_t MAX_HEADERS_MESSAGE_SIZE = 3 * 1000 * 1000;
 /** Maximum depth of blocks we're willing to serve as compact blocks to peers
  *  when requested. For older blocks, a regular BLOCK response will be sent. */
 static const int MAX_CMPCTBLOCK_DEPTH = 5;
@@ -2827,10 +2832,21 @@ bool PeerManagerImpl::CheckHeadersAreContinuous(const std::vector<CBlockHeader>&
     return true;
 }
 
+static bool HeadersMessageMayBeFull(const std::vector<CBlockHeader>& headers)
+{
+    if (headers.size() >= MAX_HEADERS_RESULTS) return true;
+    if (headers.size() > MAX_BLOCKS_TO_ANNOUNCE) {
+        for (const auto& h : headers) {
+            if (h.IsAuxpow()) return true;
+        }
+    }
+    return false;
+}
+
 bool PeerManagerImpl::IsContinuationOfLowWorkHeadersSync(Peer& peer, CNode& pfrom, std::vector<CBlockHeader>& headers)
 {
     if (peer.m_headers_sync) {
-        auto result = peer.m_headers_sync->ProcessNextHeaders(headers, headers.size() == MAX_HEADERS_RESULTS);
+        auto result = peer.m_headers_sync->ProcessNextHeaders(headers, HeadersMessageMayBeFull(headers));
         if (result.request_more) {
             auto locator = peer.m_headers_sync->NextHeadersRequestLocator();
             // If we were instructed to ask for a locator, it should not be empty.
@@ -2928,7 +2944,7 @@ bool PeerManagerImpl::TryLowWorkHeadersSync(Peer& peer, CNode& pfrom, const CBlo
         // Only try to sync with this peer if their headers message was full;
         // otherwise they don't have more headers after this so no point in
         // trying to sync their too-little-work chain.
-        if (headers.size() == MAX_HEADERS_RESULTS) {
+        if (HeadersMessageMayBeFull(headers)) {
             // Note: we could advance to the last header in this set that is
             // known to us, rather than starting at the first header (which we
             // may already have); however this is unlikely to matter much since
@@ -3244,16 +3260,19 @@ void PeerManagerImpl::ProcessHeadersMessage(CNode& pfrom, Peer& peer,
     }
     assert(pindexLast);
 
+    const bool may_have_more_headers = (nCount == MAX_HEADERS_RESULTS) ||
+                                       (received_new_header && HeadersMessageMayBeFull(headers));
+
     // Consider fetching more headers if we are not using our headers-sync mechanism.
-    if (nCount == MAX_HEADERS_RESULTS && !have_headers_sync) {
-        // Headers message had its maximum size; the peer may have more headers.
+    if (may_have_more_headers && !have_headers_sync) {
+        // Headers message may have hit the count or byte-size limit; the peer may have more headers.
         if (MaybeSendGetHeaders(pfrom, GetLocator(pindexLast), peer)) {
             LogPrint(BCLog::NET, "more getheaders (%d) to end to peer=%d (startheight:%d)\n",
                     pindexLast->nHeight, pfrom.GetId(), peer.m_starting_height);
         }
     }
 
-    UpdatePeerStateForReceivedHeaders(pfrom, peer, *pindexLast, received_new_header, nCount == MAX_HEADERS_RESULTS);
+    UpdatePeerStateForReceivedHeaders(pfrom, peer, *pindexLast, received_new_header, may_have_more_headers);
 
     // Consider immediately downloading blocks.
     HeadersDirectFetchBlocks(pfrom, peer, *pindexLast);
@@ -4447,10 +4466,20 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
         // we must use CBlocks, as CBlockHeaders won't include the 0x00 nTx count at the end
         std::vector<CBlock> vHeaders;
         int nLimit = MAX_HEADERS_RESULTS;
+        // Reserve 3 bytes for the CompactSize vector length prefix (up to MAX_HEADERS_RESULTS items).
+        size_t nTotalSize = 3;
+        const CBlockIndex* pindexLastSent = nullptr;
         LogPrint(BCLog::NET, "getheaders %d to %s from peer=%d\n", (pindex ? pindex->nHeight : -1), hashStop.IsNull() ? "end" : hashStop.ToString(), pfrom.GetId());
         for (; pindex; pindex = m_chainman.ActiveChain().Next(pindex))
         {
-            vHeaders.emplace_back(pindex->GetBlockHeader(m_chainman.m_blockman));
+            CBlock header(pindex->GetBlockHeader(m_chainman.m_blockman));
+            const size_t nHeaderSize = ::GetSerializeSize(header, pfrom.GetCommonVersion());
+            if (!vHeaders.empty() && nTotalSize + nHeaderSize > MAX_HEADERS_MESSAGE_SIZE) {
+                break;
+            }
+            nTotalSize += nHeaderSize;
+            vHeaders.emplace_back(std::move(header));
+            pindexLastSent = pindex;
             if (--nLimit <= 0 || pindex->GetBlockHash() == hashStop)
                 break;
         }
@@ -4466,7 +4495,7 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
         // without the new block. By resetting the BestHeaderSent, we ensure we
         // will re-announce the new block via headers (or compact blocks again)
         // in the SendMessages logic.
-        nodestate->pindexBestHeaderSent = pindex ? pindex : m_chainman.ActiveChain().Tip();
+        nodestate->pindexBestHeaderSent = pindexLastSent ? pindexLastSent : m_chainman.ActiveChain().Tip();
         m_connman.PushMessage(&pfrom, msgMaker.Make(NetMsgType::HEADERS, vHeaders));
         return;
     }

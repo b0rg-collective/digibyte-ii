@@ -12,22 +12,22 @@ DigiByte-II Core — Community Maintenance Fork
 > tag `v8.26.5`, commit `974373c`).
 > It is **not** an official release of the original DigiByte-II developer or of
 > the DigiByte project, and it is not endorsed by them unless they say so.
-> The latest release of this fork is **`v8.26.7`**.
+> The latest release of this fork is **`v8.26.8`**.
 
 ## Quick links
 
 | Category | Links |
 | --- | --- |
-| **Wallets** | [Windows Qt wallet v8.26.7](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.7/dgb2-v8.26.7-win64.zip) (`digibyte-ii-qt.exe`) · [Subspace Wallet](https://SubspaceWallet.b0rgcoin.com) (also supports DGB2) |
-| **Nodes** | [Linux x86_64 portable](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.7/dgb2-v8.26.7-linux-x86_64-portable.tgz) (glibc 2.29+, e.g. Ubuntu 20.04+) · [Windows 64-bit](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.7/dgb2-v8.26.7-win64.zip) (`digibyte-iid.exe`) |
-| **Verify** | [SHA256SUMS.txt](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.7/SHA256SUMS.txt) · [All releases](https://github.com/b0rg-collective/digibyte-ii/releases/latest) |
+| **Wallets** | [Windows Qt wallet v8.26.8](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.8/dgb2-v8.26.8-win64.zip) (`digibyte-ii-qt.exe`) · [Subspace Wallet](https://SubspaceWallet.b0rgcoin.com) (also supports DGB2) |
+| **Nodes** | [Linux x86_64 portable](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.8/dgb2-v8.26.8-linux-x86_64-portable.tgz) (glibc 2.29+, e.g. Ubuntu 20.04+) · [Windows 64-bit](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.8/dgb2-v8.26.8-win64.zip) (`digibyte-iid.exe`) |
+| **Verify** | [SHA256SUMS.txt](https://github.com/b0rg-collective/digibyte-ii/releases/download/v8.26.8/SHA256SUMS.txt) · [All releases](https://github.com/b0rg-collective/digibyte-ii/releases/latest) |
 | **Explorer** | [dgb2-explorer.shed-p00l.com](https://dgb2-explorer.shed-p00l.com/) · Secondary explorer: [dgb2-explorer.shears.co.uk](https://dgb2-explorer.shears.co.uk/) (operated by Shears Mining) |
 | **Website** | [b0rgcoin.com/dgb2](https://b0rgcoin.com/dgb2/) |
 | **Mining** | [shed-p00l](https://shed-p00l.com/) (merged SHA-256 pools) |
 | **Exchange** | [NestEx DGB2/USDT](https://trade.nestex.one/spot/DGB2) |
 | **Socials** | [Telegram](https://t.me/+FVT3yf_9KVQ3MDcx) · [Discord](https://discord.gg/tyFcYMPSKq) · [X](https://x.com/b0rg79) · [Bitcointalk](https://bitcointalk.org/index.php?topic=5601184.0) |
 
-All nodes must run **v8.26.7** before block **119,500**. **Do not use superseded v8.26.6** (which activated at 117,900 without the Scrypt initial difficulty and 150s chain timing fixes).
+All nodes must run **v8.26.8** before block **119,500**. **Do not use superseded v8.26.6** (which activated at 117,900 without the Scrypt initial difficulty and 150s chain timing fixes).
 
 ## What is DigiByte-II?
 
@@ -51,6 +51,14 @@ the same wallets and addresses.
 | Mainnet ports | P2P `22024`, RPC `24022` |
 | AuxPoW chain ID | `3426` (`0x0D62`) |
 | Genesis hash | `0000020cd465d0fe0fe7eba5993b1cadfc059fb33d0dac696ca68d6d846bfee5` |
+
+## What's new in v8.26.8
+
+`v8.26.8` is a recommended upgrade for all node operators, pools and
+exchanges before block 119,500. It improves robustness of AuxPoW block and
+header relay. It is a drop-in replacement for `v8.26.7`: no consensus
+change, no reindex, and the same chain, wallets and addresses.
+**v8.26.6 must not be used.**
 
 ## What's new in v8.26.7
 
@@ -144,7 +152,7 @@ after activation and split off onto a separate chain.
 4. Extract the new package and start the new binaries with your existing data
    directory: `%APPDATA%\DigiByte-II` on Windows or `~/.digibyte-ii` on Linux.
 5. Check the version with `digibyte-iicli getnetworkinfo`
-   (`/DigiByte-II:8.26.7/`).
+   (`/DigiByte-II:8.26.8/`).
 
 ## Testing
 
@@ -161,28 +169,24 @@ after activation and split off onto a separate chain.
 
 ## Downloads
 
-The `v8.26.7` binaries are attached to the
-[v8.26.7 release](https://github.com/b0rg-collective/digibyte-ii/releases/tag/v8.26.7)
+The `v8.26.8` binaries are attached to the
+[v8.26.8 release](https://github.com/b0rg-collective/digibyte-ii/releases/tag/v8.26.8)
 together with `SHA256SUMS.txt`. Verify the checksums before running a binary.
 
-- **Linux x86_64 (portable):** `dgb2-v8.26.7-linux-x86_64-portable.tgz`.
+- **Linux x86_64 (portable):** `dgb2-v8.26.8-linux-x86_64-portable.tgz`.
   Dependencies other than the C library are statically linked. Requires
   `glibc >= 2.29` (for example Ubuntu 20.04+ or Debian 11+). Does not include
   the Qt desktop wallet. Includes `digibyte-iid`, `digibyte-iicli`,
   `digibyte-iitx`, the DGB2 logo, `README.md` and `COPYING`.
-- **Windows 64-bit:** `dgb2-v8.26.7-win64.zip`. Includes the desktop wallet
+- **Windows 64-bit:** `dgb2-v8.26.8-win64.zip`. Includes the desktop wallet
   `digibyte-ii-qt.exe`, plus `digibyte-iid.exe`, `digibyte-iicli.exe`,
   `digibyte-iitx.exe`, the DGB2 logo and icon, `README.md` and `COPYING`.
 - **Phone and web:** [Subspace Wallet](https://SubspaceWallet.b0rgcoin.com), a free self-custody web wallet
   from the B0RG Collective that supports DGB2. Install FAQ:
   [b0rgcoin.com/#subspace-install](https://b0rgcoin.com/#subspace-install).
 
-Archive SHA-256 checksums (full per-binary list in `SHA256SUMS.txt` on the [v8.26.7 release page](https://github.com/b0rg-collective/digibyte-ii/releases/tag/v8.26.7)):
-
-```
-4fc0c2c901b181624770baea4fb8eb354d4935fcdaf44eaa2409df252462e145  dgb2-v8.26.7-win64.zip
-e4ef02376f44077fc14b558be7914d199d999e080553deea7b76a45db8462862  dgb2-v8.26.7-linux-x86_64-portable.tgz
-```
+The SHA-256 checksums of the release archives are published in `SHA256SUMS.txt`
+on the [v8.26.8 release page](https://github.com/b0rg-collective/digibyte-ii/releases/tag/v8.26.8).
 
 ## Reward schedule
 
