@@ -511,4 +511,114 @@ BOOST_AUTO_TEST_CASE(dgb2_dual_algo_chain_rate_simulation)
     BOOST_CHECK_GE(scryptCount, 170);
 }
 
+/* Shears 2 Lanes (SHA-256D + Scrypt), StallGuard, and CLC2 32.0.1 chainwork cap unit tests */
+BOOST_AUTO_TEST_CASE(shears_two_lanes_four_lanes_and_cap)
+{
+    const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
+    const Consensus::Params& params = chainParams->GetConsensus();
+    const int splitH = params.nLanesHeight;
+    BOOST_CHECK_EQUAL(splitH, params.nAuxpowStartHeight);
+    BOOST_CHECK_EQUAL(params.nSoloFloorBits, 0x1b03fffcU);
+    BOOST_CHECK_EQUAL(params.nAuxFloorBits, 0x1b00ffffU);
+    BOOST_CHECK_EQUAL(params.nScryptSoloFloorBits, 0x1c3fffc0U);
+    BOOST_CHECK_EQUAL(params.nScryptAuxFloorBits, 0x1c0ffff0U);
+
+    // Verify mainnet P2SH version byte is 70 ('V')
+    BOOST_CHECK_EQUAL(chainParams->Base58Prefix(CChainParams::SCRIPT_ADDRESS)[0], 70);
+
+    // Build a small pre-split anchor block at splitH - 1
+    uint256 dummyHash = uint256::ONE;
+    CBlockIndex prev;
+    prev.phashBlock = &dummyHash;
+    prev.nHeight = splitH - 1;
+    prev.nTime = 1798700000;
+    prev.nVersion = BLOCK_VERSION_DEFAULT | BLOCK_VERSION_SHA256D;
+    prev.nBits = 0x1b03fffc;
+    prev.pprev = nullptr;
+
+    CBlockHeader shaSoloHdr, shaAuxHdr, scrSoloHdr, scrAuxHdr;
+    shaSoloHdr.nVersion = BLOCK_VERSION_DEFAULT | BLOCK_VERSION_SHA256D;
+    shaAuxHdr.nVersion  = BLOCK_VERSION_DEFAULT | BLOCK_VERSION_SHA256D | BLOCK_VERSION_AUXPOW;
+    scrSoloHdr.nVersion = BLOCK_VERSION_DEFAULT | BLOCK_VERSION_SCRYPT;
+    scrAuxHdr.nVersion  = BLOCK_VERSION_DEFAULT | BLOCK_VERSION_SCRYPT | BLOCK_VERSION_AUXPOW;
+    shaSoloHdr.nTime = shaAuxHdr.nTime = scrSoloHdr.nTime = scrAuxHdr.nTime = prev.nTime + 30;
+
+    // First block at splitH in each of the 4 lanes must start at its configured floor
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&prev, &shaSoloHdr, params, ALGO_SHA256D), params.nSoloFloorBits);
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&prev, &shaAuxHdr,  params, ALGO_SHA256D), params.nAuxFloorBits);
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&prev, &scrSoloHdr, params, ALGO_SCRYPT),  params.nScryptSoloFloorBits);
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&prev, &scrAuxHdr,  params, ALGO_SCRYPT),  params.nScryptAuxFloorBits);
+
+    // Fast SHA-256D solo block (10s vs 120s target): tightens SHA solo lane, leaves other 3 lanes at floor
+    CBlockIndex bShaSolo;
+    bShaSolo.phashBlock = &dummyHash;
+    bShaSolo.pprev = &prev;
+    bShaSolo.nHeight = splitH;
+    bShaSolo.nTime = prev.nTime + 10;
+    bShaSolo.nVersion = shaSoloHdr.nVersion;
+    bShaSolo.nBits = params.nSoloFloorBits;
+
+    shaSoloHdr.nTime = bShaSolo.nTime + 10;
+    unsigned int nextShaSolo = GetNextWorkRequired(&bShaSolo, &shaSoloHdr, params, ALGO_SHA256D);
+    arith_uint256 tPrev, tNext;
+    tPrev.SetCompact(params.nSoloFloorBits);
+    tNext.SetCompact(nextShaSolo);
+    BOOST_CHECK(tNext < tPrev); // tightened
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&bShaSolo, &shaAuxHdr,  params, ALGO_SHA256D), params.nAuxFloorBits);
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&bShaSolo, &scrSoloHdr, params, ALGO_SCRYPT),  params.nScryptSoloFloorBits);
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&bShaSolo, &scrAuxHdr,  params, ALGO_SCRYPT),  params.nScryptAuxFloorBits);
+
+    // Fast Scrypt solo block (10s): tightens Scrypt solo lane, leaves Scrypt aux at floor
+    CBlockIndex bScrSolo;
+    bScrSolo.phashBlock = &dummyHash;
+    bScrSolo.pprev = &bShaSolo;
+    bScrSolo.nHeight = splitH + 1;
+    bScrSolo.nTime = bShaSolo.nTime + 10;
+    bScrSolo.nVersion = scrSoloHdr.nVersion;
+    bScrSolo.nBits = params.nScryptSoloFloorBits;
+
+    scrSoloHdr.nTime = bScrSolo.nTime + 10;
+    unsigned int nextScrSolo = GetNextWorkRequired(&bScrSolo, &scrSoloHdr, params, ALGO_SCRYPT);
+    arith_uint256 tScrPrev, tScrNext;
+    tScrPrev.SetCompact(params.nScryptSoloFloorBits);
+    tScrNext.SetCompact(nextScrSolo);
+    BOOST_CHECK(tScrNext < tScrPrev);
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&bScrSolo, &scrAuxHdr, params, ALGO_SCRYPT), params.nScryptAuxFloorBits);
+
+    // Shears StallGuard: after 2 hours idle (delay 1h + 4 steps of 15m => 16x easier), target relaxes to floor
+    shaSoloHdr.nTime = bScrSolo.nTime + 2 * 60 * 60;
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&bScrSolo, &shaSoloHdr, params, ALGO_SHA256D), params.nSoloFloorBits);
+
+    // CLC2 32.0.1 chainwork cap: high-difficulty merge-mined SHA & Scrypt blocks are capped at 1 solo-floor block
+    CBlockIndex bShaAuxHigh;
+    bShaAuxHigh.phashBlock = &dummyHash;
+    bShaAuxHigh.pprev = &bScrSolo;
+    bShaAuxHigh.nHeight = splitH + 2;
+    bShaAuxHigh.nVersion = shaAuxHdr.nVersion;
+    bShaAuxHigh.nBits = 0x1900ffff; // 4096x harder than solo floor
+
+    CBlockIndex bShaSoloFloor;
+    bShaSoloFloor.phashBlock = &dummyHash;
+    bShaSoloFloor.pprev = &prev;
+    bShaSoloFloor.nHeight = splitH;
+    bShaSoloFloor.nVersion = shaSoloHdr.nVersion;
+    bShaSoloFloor.nBits = params.nSoloFloorBits;
+    BOOST_CHECK(GetBlockProof(bShaAuxHigh) == GetBlockProof(bShaSoloFloor));
+
+    CBlockIndex bScrAuxHigh;
+    bScrAuxHigh.phashBlock = &dummyHash;
+    bScrAuxHigh.pprev = &bShaAuxHigh;
+    bScrAuxHigh.nHeight = splitH + 3;
+    bScrAuxHigh.nVersion = scrAuxHdr.nVersion;
+    bScrAuxHigh.nBits = 0x1b00ffff; // way harder than Scrypt solo floor
+
+    CBlockIndex bScrSoloFloor;
+    bScrSoloFloor.phashBlock = &dummyHash;
+    bScrSoloFloor.pprev = &bShaSolo;
+    bScrSoloFloor.nHeight = splitH + 1;
+    bScrSoloFloor.nVersion = scrSoloHdr.nVersion;
+    bScrSoloFloor.nBits = params.nScryptSoloFloorBits;
+    BOOST_CHECK(GetBlockProof(bScrAuxHigh) == GetBlockProof(bScrSoloFloor));
+}
+
 BOOST_AUTO_TEST_SUITE_END()

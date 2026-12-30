@@ -8,6 +8,7 @@
 
 #include <consensus/params.h>
 
+#include <arith_uint256.h>
 #include <stdint.h>
 
 class CBlockHeader;
@@ -16,6 +17,8 @@ class uint256;
 
 unsigned int InitialDifficulty(const Consensus::Params& params, int algo);
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params&, int algo);
+arith_uint256 CalculateASERT(const arith_uint256& refTarget, int64_t nPowTargetSpacing, int64_t nTimeDiff,
+                             int64_t nHeightDiff, const arith_uint256& powLimit, int64_t nHalfLife) noexcept;
 unsigned int GetNextWorkRequiredv1(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params&, int algo);
 unsigned int GetNextWorkRequiredv2(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params&, int algo);
 unsigned int GetNextWorkRequiredv3(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params&, int algo);

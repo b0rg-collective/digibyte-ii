@@ -97,6 +97,17 @@ public:
         consensus.nAuxpowChainId = 3425; // 0x0D61 ("DG1"), unused across known AuxPoW chains
         consensus.nAuxpowStartHeight = MAINNET_DG1_SPLIT_HEIGHT;
         consensus.fStrictChainId = true;
+        // Shears 2 Lanes + StallGuard (MIT, Shears Mining: https://git.shears.co.uk/Shears-Mining/shears-addins):
+        // Active from the 1x0 split height for both SHA-256D and Scrypt (4 lanes x 120s = 30s combined).
+        consensus.nLanesHeight = MAINNET_DG1_SPLIT_HEIGHT;
+        consensus.nSoloFloorBits = 0x1b03fffc;       // SHA-256D solo floor: diff 16,384 (~38-70s on 1-2 TH/s Bitaxe)
+        consensus.nAuxFloorBits = 0x1b00ffff;        // SHA-256D aux floor:  diff 65,536 (4x solo; scales with merge pools)
+        consensus.nScryptSoloFloorBits = 0x1c3fffc0; // Scrypt solo floor:   diff 4.0 (~93s on 185 MH/s Mini-DOGE, ~28s on 625 MH/s A4)
+        consensus.nScryptAuxFloorBits = 0x1c0ffff0;  // Scrypt aux floor:    diff 16.0 (4x solo; scales with LTC merge pools)
+        consensus.nLanesHalfLife = 30 * 60;          // 30 min ASERT half-life
+        consensus.nSoloClimbHalfLife = 7 * 60 + 30;  // solo lanes climb 4x faster on quick blocks
+        consensus.nStallGuardDelay = 60 * 60;        // StallGuard: if no block for 1 hour...
+        consensus.nStallGuardStep = 15 * 60;         // ...halve difficulty every 15 minutes down to lane floor
         // TBD (wipe-out protection): fill with the real pre-split DGB2 block height
         // (e.g. MAINNET_DG1_SPLIT_HEIGHT - 1) and block hash shortly before launch.
         consensus.nSplitCheckpointHeight = 0;
@@ -225,7 +236,7 @@ public:
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,75); // One of None (1x0): P2PKH addresses start with X
         base58Prefixes[SCRIPT_ADDRESS_OLD] = std::vector<unsigned char>(1,5);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,80); // One of None (1x0): P2SH addresses start with Z
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,70); // One of None (1x0): P2SH addresses start with V (avoids Miningcore byte-80 quirk)
         base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,203); // One of None (1x0): WIF starts with 7 (uncompressed) / X (compressed). Legacy DGB2 WIFs (128) still decode, see DecodeSecret
         base58Prefixes[SECRET_KEY_OLD] = std::vector<unsigned char>(1,158);
         base58Prefixes[EXT_PUBLIC_KEY] = {0x04, 0x88, 0xB2, 0x1E};
@@ -298,6 +309,20 @@ public:
             consensus.nTestNBitsHeight = opts.test_nbits->first;
             consensus.nTestNBits = opts.test_nbits->second;
         }
+        if (opts.test_aux_nbits) {
+            consensus.nTestAuxNBits = *opts.test_aux_nbits;
+        }
+        if (opts.test_scrypt_nbits) {
+            consensus.nTestScryptNBits = *opts.test_scrypt_nbits;
+        }
+        if (opts.test_scrypt_aux_nbits) {
+            consensus.nTestScryptAuxNBits = *opts.test_scrypt_aux_nbits;
+        }
+        consensus.nLanesHeight = consensus.nAuxpowStartHeight;
+        consensus.nLanesHalfLife = 5 * 60;
+        consensus.nSoloClimbHalfLife = 75;
+        consensus.nStallGuardDelay = 60 * 60;
+        consensus.nStallGuardStep = 15 * 60;
         consensus.powLimit = ArithToUint256(~arith_uint256(0) >> 20);
         consensus.initialTarget[ALGO_ODO] = ArithToUint256(~arith_uint256(0) >> 36); // 16 difficulty
         consensus.initialTarget[ALGO_SHA256D] = consensus.powLimit;
@@ -625,6 +650,20 @@ public:
             consensus.nTestNBitsHeight = opts.test_nbits->first;
             consensus.nTestNBits = opts.test_nbits->second;
         }
+        if (opts.test_aux_nbits) {
+            consensus.nTestAuxNBits = *opts.test_aux_nbits;
+        }
+        if (opts.test_scrypt_nbits) {
+            consensus.nTestScryptNBits = *opts.test_scrypt_nbits;
+        }
+        if (opts.test_scrypt_aux_nbits) {
+            consensus.nTestScryptAuxNBits = *opts.test_scrypt_aux_nbits;
+        }
+        consensus.nLanesHeight = consensus.nAuxpowStartHeight;
+        consensus.nLanesHalfLife = 5 * 60;     // 5 min half-life in regtest so ASERT adjustments are visible in live tests
+        consensus.nSoloClimbHalfLife = 75;     // 4x faster solo climb
+        consensus.nStallGuardDelay = 60 * 60;
+        consensus.nStallGuardStep = 15 * 60;
         consensus.powLimit = uint256S("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         // Set initial targets for all algorithms (easy difficulty for regtest)
         consensus.initialTarget[ALGO_SHA256D] = uint256S("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");

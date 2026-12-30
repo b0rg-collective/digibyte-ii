@@ -39,7 +39,7 @@ void ReadSigNetArgs(const ArgsManager& args, CChainParams::SigNetOptions& option
     }
 }
 
-static void ReadSplitOverrideArgs(const ArgsManager& args, std::optional<int>& split_height, std::optional<std::pair<int, uint256>>& split_checkpoint, std::optional<std::pair<int, uint32_t>>& test_nbits)
+static void ReadSplitOverrideArgs(const ArgsManager& args, std::optional<int>& split_height, std::optional<std::pair<int, uint256>>& split_checkpoint, std::optional<std::pair<int, uint32_t>>& test_nbits, std::optional<uint32_t>& test_aux_nbits, std::optional<uint32_t>& test_scrypt_nbits, std::optional<uint32_t>& test_scrypt_aux_nbits)
 {
     if (auto h = args.GetIntArg("-1x0splitheight")) {
         if (*h < 0 || *h >= std::numeric_limits<int>::max()) {
@@ -80,18 +80,39 @@ static void ReadSplitOverrideArgs(const ArgsManager& args, std::optional<int>& s
         uint32_t nbits = static_cast<uint32_t>(std::stoul(hex_bits, nullptr, 16));
         test_nbits = std::make_pair(int{h}, nbits);
     }
+    if (args.IsArgSet("-1x0testauxnbits")) {
+        const std::string hex_bits = args.GetArg("-1x0testauxnbits", "");
+        if (!IsHex(hex_bits) || hex_bits.size() != 8) {
+            throw std::runtime_error(strprintf("Invalid 8-char hex nBits in -1x0testauxnbits (%s).", hex_bits));
+        }
+        test_aux_nbits = static_cast<uint32_t>(std::stoul(hex_bits, nullptr, 16));
+    }
+    if (args.IsArgSet("-1x0testscryptnbits")) {
+        const std::string hex_bits = args.GetArg("-1x0testscryptnbits", "");
+        if (!IsHex(hex_bits) || hex_bits.size() != 8) {
+            throw std::runtime_error(strprintf("Invalid 8-char hex nBits in -1x0testscryptnbits (%s).", hex_bits));
+        }
+        test_scrypt_nbits = static_cast<uint32_t>(std::stoul(hex_bits, nullptr, 16));
+    }
+    if (args.IsArgSet("-1x0testscryptauxnbits")) {
+        const std::string hex_bits = args.GetArg("-1x0testscryptauxnbits", "");
+        if (!IsHex(hex_bits) || hex_bits.size() != 8) {
+            throw std::runtime_error(strprintf("Invalid 8-char hex nBits in -1x0testscryptauxnbits (%s).", hex_bits));
+        }
+        test_scrypt_aux_nbits = static_cast<uint32_t>(std::stoul(hex_bits, nullptr, 16));
+    }
 }
 
 void ReadTestNetArgs(const ArgsManager& args, CChainParams::TestNetOptions& options)
 {
-    ReadSplitOverrideArgs(args, options.split_height, options.split_checkpoint, options.test_nbits);
+    ReadSplitOverrideArgs(args, options.split_height, options.split_checkpoint, options.test_nbits, options.test_aux_nbits, options.test_scrypt_nbits, options.test_scrypt_aux_nbits);
 }
 
 void ReadRegTestArgs(const ArgsManager& args, CChainParams::RegTestOptions& options)
 {
     if (auto value = args.GetBoolArg("-fastprune")) options.fastprune = *value;
     if (auto value = args.GetBoolArg("-easypow")) options.easy_pow = *value;
-    ReadSplitOverrideArgs(args, options.split_height, options.split_checkpoint, options.test_nbits);
+    ReadSplitOverrideArgs(args, options.split_height, options.split_checkpoint, options.test_nbits, options.test_aux_nbits, options.test_scrypt_nbits, options.test_scrypt_aux_nbits);
 
     for (const std::string& arg : args.GetArgs("-testactivationheight")) {
         const auto found{arg.find('@')};
@@ -160,8 +181,8 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
 {
     switch (chain) {
     case ChainType::MAIN:
-        if (args.IsArgSet("-1x0splitheight") || args.IsArgSet("-1x0splitcheckpoint") || args.IsArgSet("-1x0testnbits")) {
-            throw std::runtime_error("-1x0splitheight, -1x0splitcheckpoint, and -1x0testnbits are only allowed on regtest/testnet.");
+        if (args.IsArgSet("-1x0splitheight") || args.IsArgSet("-1x0splitcheckpoint") || args.IsArgSet("-1x0testnbits") || args.IsArgSet("-1x0testauxnbits") || args.IsArgSet("-1x0testscryptnbits") || args.IsArgSet("-1x0testscryptauxnbits")) {
+            throw std::runtime_error("-1x0splitheight, -1x0splitcheckpoint, and -1x0test*nbits are only allowed on regtest/testnet.");
         }
         return CChainParams::Main();
     case ChainType::TESTNET: {

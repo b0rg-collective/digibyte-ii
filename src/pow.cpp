@@ -278,13 +278,149 @@ unsigned int GetNextWorkRequiredV4(const CBlockIndex* pindexLast, const Consensu
     return bnNew.GetCompact();
 }
 
+// ASERT exponential step (aserti3-2d, Bitcoin Cash Node; Mark Lundeberg & Jonathan Toomim),
+// ported from Shears Mining's CLC2 2 Lanes implementation (MIT license,
+// https://git.shears.co.uk/Shears-Mining/shears-addins/src/branch/main/2-lanes.md):
+// refTarget * 2^((nTimeDiff - nPowTargetSpacing * (nHeightDiff + 1)) / nHalfLife).
+arith_uint256 CalculateASERT(const arith_uint256& refTarget, int64_t nPowTargetSpacing, int64_t nTimeDiff,
+                             int64_t nHeightDiff, const arith_uint256& powLimit, int64_t nHalfLife) noexcept
+{
+    assert(refTarget > 0 && refTarget <= powLimit);
+    assert(nHeightDiff >= 0);
+    assert(nHalfLife > 0);
+    int scaled = 0;
+    arith_uint256 ref = refTarget;
+    if (ref.bits() > 256 - 17) {
+        scaled = ref.bits() - (256 - 17);
+        ref >>= scaled;
+    }
+
+    const int64_t exponent = ((nTimeDiff - nPowTargetSpacing * (nHeightDiff + 1)) * 65536) / nHalfLife;
+    static_assert(int64_t(-1) >> 1 == int64_t(-1), "ASERT algorithm needs arithmetic shift support");
+    int64_t shifts = exponent >> 16;
+    const auto frac = uint16_t(exponent);
+    const uint32_t factor = 65536 + ((
+        + 195766423245049ull * frac
+        + 971821376ull * frac * frac
+        + 5127ull * frac * frac * frac
+        + (1ull << 47)
+        ) >> 48);
+
+    arith_uint256 nextTarget = ref * factor;
+    shifts += scaled - 16;
+    if (shifts <= 0) {
+        nextTarget >>= (shifts < -256 ? 256 : -shifts);
+    } else if (shifts >= 256) {
+        return powLimit;
+    } else {
+        const arith_uint256 shifted = nextTarget << shifts;
+        if ((shifted >> shifts) != nextTarget) return powLimit;
+        nextTarget = shifted;
+    }
+    if (nextTarget == 0) nextTarget = arith_uint256(1);
+    if (nextTarget > powLimit) nextTarget = powLimit;
+    return nextTarget;
+}
+
+// Shears 2 Lanes + StallGuard for 1x0 SHA-256D and Scrypt (MIT license, credited to Shears Mining:
+// https://git.shears.co.uk/Shears-Mining/shears-addins/src/branch/main/2-lanes.md).
+// Both SHA-256D and Scrypt split into solo (!IsAuxpow) and merge-mined (IsAuxpow) difficulty lanes
+// on one chain. Each of the 4 lanes targets 2x multiAlgoTargetSpacingAuxpow (120s each => 60s per
+// algo => 30s combined overall).
+static unsigned int GetNextWorkRequiredLanes(const CBlockIndex* pindexLast, const CBlockHeader* pblock,
+                                             const Consensus::Params& params, int algo)
+{
+    const arith_uint256 powLimit = UintToArith256(params.powLimit);
+    const bool aux = (pblock != nullptr && pblock->IsAuxpow());
+
+    // Determine lane floor / initial difficulty target
+    uint32_t floorBits = 0;
+    if (algo == ALGO_SHA256D) {
+        floorBits = aux ? params.nAuxFloorBits : params.nSoloFloorBits;
+        if (params.fPowAllowMinDifficultyBlocks && params.nTestNBits != 0 && pindexLast->nHeight + 1 >= params.nTestNBitsHeight) {
+            floorBits = (aux && params.nTestAuxNBits != 0) ? params.nTestAuxNBits : params.nTestNBits;
+        }
+    } else if (algo == ALGO_SCRYPT) {
+        floorBits = aux ? params.nScryptAuxFloorBits : params.nScryptSoloFloorBits;
+        if (params.fPowAllowMinDifficultyBlocks && params.nTestNBits != 0 && pindexLast->nHeight + 1 >= params.nTestNBitsHeight) {
+            if (aux && params.nTestScryptAuxNBits != 0) floorBits = params.nTestScryptAuxNBits;
+            else if (params.nTestScryptNBits != 0) floorBits = params.nTestScryptNBits;
+            else floorBits = params.nTestNBits;
+        }
+    }
+    arith_uint256 floorTarget = powLimit;
+    if (floorBits != 0) {
+        floorTarget.SetCompact(floorBits);
+        if (floorTarget == 0 || floorTarget > powLimit) floorTarget = powLimit;
+    } else {
+        floorTarget.SetCompact(InitialDifficulty(params, algo));
+        if (floorTarget == 0 || floorTarget > powLimit) floorTarget = powLimit;
+    }
+
+    // Walk back to the most recent block of this algo & lane since nLanesHeight
+    const int algoVersionBits = GetVersionForAlgo(algo);
+    const CBlockIndex* pindex = pindexLast;
+    while (pindex && pindex->nHeight >= params.nLanesHeight) {
+        if ((pindex->nVersion & BLOCK_VERSION_ALGO) == algoVersionBits && pindex->IsAuxpow() == aux) break;
+        pindex = pindex->pprev;
+    }
+    if (pindex == nullptr || pindex->pprev == nullptr || pindex->nHeight < params.nLanesHeight) {
+        return floorTarget.GetCompact();
+    }
+
+    arith_uint256 ref;
+    ref.SetCompact(pindex->nBits);
+    if (ref == 0 || ref > powLimit) ref = powLimit;
+
+    const int64_t algoSpacing = (params.multiAlgoTargetSpacingAuxpow > 0) ? params.multiAlgoTargetSpacingAuxpow : 60;
+    const int64_t laneSpacing = 2 * algoSpacing; // 120s per lane => 60s per algo => 30s combined across 4 lanes
+    int64_t timediff = pindexLast->GetBlockTime() - pindex->pprev->GetBlockTime();
+    const int64_t limit = 365LL * 24 * 60 * 60;
+    if (timediff < -limit) timediff = -limit;
+    if (timediff > limit) timediff = limit;
+
+    int64_t halflife = (params.nLanesHalfLife > 0) ? params.nLanesHalfLife : (30 * 60);
+    if (!aux && params.nSoloClimbHalfLife > 0 && timediff < laneSpacing) {
+        halflife = params.nSoloClimbHalfLife;
+    }
+
+    arith_uint256 target = CalculateASERT(ref, laneSpacing, timediff, 0, powLimit, halflife);
+
+    // Shears StallGuard: if the chain has been idle longer than nStallGuardDelay, halve
+    // difficulty every nStallGuardStep down to floorTarget so no lane can ever freeze.
+    if (pblock != nullptr && params.nStallGuardDelay > 0 && params.nStallGuardStep > 0) {
+        const int64_t wait = pblock->GetBlockTime() - pindexLast->GetBlockTime();
+        if (wait > params.nStallGuardDelay) {
+            const int64_t steps = (wait - params.nStallGuardDelay) / params.nStallGuardStep;
+            if (steps >= 256) {
+                target = floorTarget;
+            } else if (steps > 0) {
+                const arith_uint256 shifted = target << int(steps);
+                target = ((shifted >> int(steps)) != target) ? floorTarget : shifted;
+            }
+        }
+    }
+
+    if (target > floorTarget) target = floorTarget;
+    return target.GetCompact();
+}
+
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params, int algo)
 {
     // Genesis block
     if (pindexLast == nullptr)
         return InitialDifficulty(params, algo);
 
-    if (params.fPowAllowMinDifficultyBlocks && params.nTestNBits != 0 && pindexLast->nHeight + 1 >= params.nTestNBitsHeight) {
+    const int nNextHeight = pindexLast->nHeight + 1;
+
+    // Shears 2 Lanes for both SHA-256D and Scrypt from nLanesHeight onward:
+    // On mainnet always active; on regtest/testnet active when -1x0testnbits is set.
+    if (params.IsLanesActive(nNextHeight) && (algo == ALGO_SHA256D || algo == ALGO_SCRYPT) &&
+        (!params.fPowAllowMinDifficultyBlocks || (params.nTestNBits != 0 && nNextHeight >= params.nTestNBitsHeight))) {
+        return GetNextWorkRequiredLanes(pindexLast, pblock, params, algo);
+    }
+
+    if (params.fPowAllowMinDifficultyBlocks && params.nTestNBits != 0 && nNextHeight >= params.nTestNBitsHeight) {
         return params.nTestNBits;
     }
 
@@ -299,13 +435,13 @@ unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHead
         // Special difficulty rule for testnet:
         // If the new block's timestamp is more than 2 minutes
         // then allow mining of a min-difficulty block.
-        if (pblock->nTime > pindexLast->nTime + params.nTargetSpacing*2)
+        if (pblock && pblock->nTime > pindexLast->nTime + params.nTargetSpacing*2)
             return PowLimit(params);
     }
 
     // From the DG1 split height onward, always use V2 (2-algo SHA-256 + Scrypt, 60s per algo / 30s combined)
     // so 5-algo V3/V4 never triggers on the 2-algo chain.
-    if (pindexLast->nHeight + 1 >= params.nAuxpowStartHeight)
+    if (nNextHeight >= params.nAuxpowStartHeight)
         return GetNextWorkRequiredV2(pindexLast, params, algo);
     if (pindexLast->nHeight < params.multiAlgoDiffChangeTarget)
         return GetNextWorkRequiredV1(pindexLast, params, algo);

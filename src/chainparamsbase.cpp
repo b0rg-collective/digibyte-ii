@@ -25,6 +25,9 @@ void SetupChainParamsBaseOptions(ArgsManager& argsman)
     argsman.AddArg("-1x0splitheight=<n>", "Override the 1x0 split / AuxPoW / replay-protection activation height (regtest/testnet only)", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
     argsman.AddArg("-1x0splitcheckpoint=<height>:<hash>", "Override the hard pre-split checkpoint height and block hash (regtest/testnet only)", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
     argsman.AddArg("-1x0testnbits=<height>:<hex>", "Override required nBits from <height> onward (regtest/testnet only)", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
+    argsman.AddArg("-1x0testauxnbits=<hex>", "Starting/floor nBits for the merge-mined SHA-256D lane in Shears 2 Lanes tests (regtest/testnet only)", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
+    argsman.AddArg("-1x0testscryptnbits=<hex>", "Starting/floor nBits for the solo Scrypt lane in Shears 2 Lanes tests (regtest/testnet only)", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
+    argsman.AddArg("-1x0testscryptauxnbits=<hex>", "Starting/floor nBits for the merge-mined Scrypt lane in Shears 2 Lanes tests (regtest/testnet only)", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::DEBUG_TEST);
 }
 
 static std::unique_ptr<CBaseChainParams> globalChainBaseParams;

@@ -283,15 +283,49 @@ arith_uint256 GetBlockProofBase(const CBlockIndex& block)
     return (~bnTarget / (bnTarget + 1)) + 1;
 }
 
+// Shears 2 Lanes (CLC2 32.0.1 cap fix, MIT license, credited to Shears Mining):
+// Helper returning the solo-lane floor nBits used to cap merge-mined chainwork for SHA-256D & Scrypt.
+static uint32_t GetSoloLaneCapBits(const Consensus::Params& params, int nHeight, int algo)
+{
+    if (!params.IsLanesActive(nHeight)) return 0;
+    if (algo == ALGO_SHA256D) {
+        if (params.fPowAllowMinDifficultyBlocks && params.nTestNBits != 0 && nHeight >= params.nTestNBitsHeight) {
+            return params.nTestNBits;
+        }
+        return params.nSoloFloorBits;
+    }
+    if (algo == ALGO_SCRYPT) {
+        if (params.fPowAllowMinDifficultyBlocks && params.nTestNBits != 0 && nHeight >= params.nTestNBitsHeight) {
+            return params.nTestScryptNBits != 0 ? params.nTestScryptNBits : params.nTestNBits;
+        }
+        return params.nScryptSoloFloorBits;
+    }
+    return 0;
+}
+
 arith_uint256 GetBlockProof(const CBlockIndex& block)
 {
     CBlockHeader header(block.GetPureHeader());
     int nHeight = block.nHeight;
     const Consensus::Params& params = Params().GetConsensus();
+    const int blockAlgo = header.GetAlgo();
 
     if (nHeight < params.workComputationChangeTarget) {
         arith_uint256 bnBlockWork = GetBlockProofBase(block);
-        uint32_t nAlgoWork = GetAlgoWorkFactor(nHeight, header.GetAlgo());
+        // Shears 2 Lanes (CLC2 32.0.1): a merge-mined block (SHA-256D or Scrypt) never counts for
+        // more chainwork than one block at its algo's solo-lane floor difficulty, so a high-difficulty
+        // merge-mined block built on an older tip cannot wipe out a run of solo blocks.
+        const uint32_t capBits = GetSoloLaneCapBits(params, nHeight, blockAlgo);
+        if (capBits != 0 && block.IsAuxpow()) {
+            arith_uint256 bnCapTarget;
+            bool fNeg{false}, fOvf{false};
+            bnCapTarget.SetCompact(capBits, &fNeg, &fOvf);
+            if (!fNeg && !fOvf && bnCapTarget > 0) {
+                const arith_uint256 bnCapWork = (~bnCapTarget / (bnCapTarget + 1)) + 1;
+                if (bnBlockWork > bnCapWork) bnBlockWork = bnCapWork;
+            }
+        }
+        uint32_t nAlgoWork = GetAlgoWorkFactor(nHeight, blockAlgo);
         return bnBlockWork * nAlgoWork;
     } else {
         // Compute the geometric mean across all active algos
@@ -307,6 +341,17 @@ arith_uint256 GetBlockProof(const CBlockIndex& block)
             bnTarget.SetCompact(nBits, &fNegative, &fOverflow);
             if (fNegative || fOverflow || bnTarget == 0)
                 return 0;
+            // Shears 2 Lanes (CLC2 32.0.1 cap fix for DigiByte V4 geometric-mean work):
+            // prevent a high-difficulty merge-mined block from inflating geometric-mean work.
+            const uint32_t capBits = GetSoloLaneCapBits(params, nHeight, i);
+            if (capBits != 0 && header.IsAuxpow()) {
+                arith_uint256 bnCapTarget;
+                bool fNeg{false}, fOvf{false};
+                bnCapTarget.SetCompact(capBits, &fNeg, &fOvf);
+                if (!fNeg && !fOvf && bnCapTarget > 0 && bnTarget < bnCapTarget) {
+                    bnTarget = bnCapTarget;
+                }
+            }
             // Instead of multiplying them all together and then taking the
             // nth root at the end, take the roots individually then multiply so
             // that all intermediate values fit in 256-bit integers.

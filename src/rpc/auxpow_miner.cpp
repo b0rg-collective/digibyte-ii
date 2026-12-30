@@ -3,6 +3,7 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
+#include <pow.h>
 #include <rpc/auxpow_miner.h>
 
 #include <arith_uint256.h>
@@ -103,6 +104,8 @@ const CBlock* AuxpowMiner::getCurrentBlock(const ChainstateManager& chainman,
             newBlock->block.SetBaseVersion(BLOCK_VERSION_DEFAULT, consensus.nAuxpowChainId);
             newBlock->block.SetAlgo(algo);
             newBlock->block.SetAuxpowVersion(true);
+            // Shears 2 Lanes: now that the block is flagged merge-mined, assign the merge-mined lane's difficulty.
+            newBlock->block.nBits = GetNextWorkRequired(pindexPrev, &newBlock->block, consensus, algo);
             newBlock->block.hashMerkleRoot = BlockMerkleRoot(newBlock->block);
 
             pblockCur = &newBlock->block;

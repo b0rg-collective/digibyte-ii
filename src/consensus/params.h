@@ -123,9 +123,29 @@ struct Params {
     int nAuxpowChainId{3425}; // 0x0D61 ("DG1")
     int nAuxpowStartHeight{0};
     bool fStrictChainId{true};
-    /** Test-only (regtest/testnet) fixed nBits override from nTestNBitsHeight onward (0 = disabled). */
+    /** Test-only (regtest/testnet) fixed nBits override from nTestNBitsHeight onward (0 = disabled).
+     *  When Shears 2 Lanes is active on SHA-256D, nTestNBits seeds/floors the solo lane and
+     *  nTestAuxNBits (if set) seeds/floors the merge-mined lane while live ASERT runs per lane. */
     int nTestNBitsHeight{0};
     uint32_t nTestNBits{0};
+    uint32_t nTestAuxNBits{0};
+    uint32_t nTestScryptNBits{0};
+    uint32_t nTestScryptAuxNBits{0};
+    /** Shears 2 Lanes + StallGuard (MIT, Shears Mining:
+     *  https://git.shears.co.uk/Shears-Mining/shears-addins/src/branch/main/2-lanes.md).
+     *  From nLanesHeight, both SHA-256D and Scrypt split into two difficulty lanes on one chain:
+     *  solo (!IsAuxpow) and merge-mined (IsAuxpow). Each of the 4 lanes targets 2x
+     *  multiAlgoTargetSpacingAuxpow (120s each => 60s per algo => 30s combined overall). */
+    int nLanesHeight{std::numeric_limits<int>::max()};
+    uint32_t nSoloFloorBits{0};
+    uint32_t nAuxFloorBits{0};
+    uint32_t nScryptSoloFloorBits{0};
+    uint32_t nScryptAuxFloorBits{0};
+    int64_t nLanesHalfLife{30 * 60};
+    int64_t nSoloClimbHalfLife{7 * 60 + 30};
+    int64_t nStallGuardDelay{60 * 60};
+    int64_t nStallGuardStep{15 * 60};
+    bool IsLanesActive(int height) const { return height >= nLanesHeight; }
     /** Unconditional hard pre-split checkpoint for wipe-out protection (height=0 or null hash = unset/TBD) */
     int nSplitCheckpointHeight{0};
     uint256 hashSplitCheckpoint;

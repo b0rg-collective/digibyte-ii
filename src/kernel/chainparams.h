@@ -156,6 +156,9 @@ public:
         std::optional<int> split_height{};
         std::optional<std::pair<int, uint256>> split_checkpoint{};
         std::optional<std::pair<int, uint32_t>> test_nbits{};
+        std::optional<uint32_t> test_aux_nbits{};
+        std::optional<uint32_t> test_scrypt_nbits{};
+        std::optional<uint32_t> test_scrypt_aux_nbits{};
     };
 
     struct RegTestOptions {
@@ -166,6 +169,9 @@ public:
         std::optional<int> split_height{};
         std::optional<std::pair<int, uint256>> split_checkpoint{};
         std::optional<std::pair<int, uint32_t>> test_nbits{};
+        std::optional<uint32_t> test_aux_nbits{};
+        std::optional<uint32_t> test_scrypt_nbits{};
+        std::optional<uint32_t> test_scrypt_aux_nbits{};
     };
 
     static std::unique_ptr<const CChainParams> RegTest(const RegTestOptions& options);
