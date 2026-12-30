@@ -39,7 +39,7 @@ HelpMessageDialog::HelpMessageDialog(QWidget *parent, bool about) :
 
     if (about)
     {
-        setWindowTitle(tr("About %1").arg(tr("Drone 1 of None")));
+        setWindowTitle(tr("About %1").arg(tr("One of None")));
 
         std::string licenseInfo = LicenseInfo();
         /// HTML-format the license message from the core

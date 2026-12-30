@@ -258,7 +258,7 @@ void DigiByteGUI::createActions()
     tabGroup->addAction(overviewAction);
 
     sendCoinsAction = new QAction(platformStyle->SingleColorIcon(":/icons/send"), tr("&Send"), this);
-    sendCoinsAction->setStatusTip(tr("Send coins to a Drone 1 of None address"));
+    sendCoinsAction->setStatusTip(tr("Send coins to a One of None address"));
     sendCoinsAction->setToolTip(sendCoinsAction->statusTip());
     sendCoinsAction->setCheckable(true);
     sendCoinsAction->setShortcut(QKeySequence(QStringLiteral("Alt+2")));
@@ -297,7 +297,7 @@ void DigiByteGUI::createActions()
     quitAction->setStatusTip(tr("Quit application"));
     quitAction->setShortcut(QKeySequence(tr("Ctrl+Q")));
     quitAction->setMenuRole(QAction::QuitRole);
-    aboutAction = new QAction(tr("&About %1").arg(tr("Drone 1 of None")), this);
+    aboutAction = new QAction(tr("&About %1").arg(tr("One of None")), this);
     aboutAction->setStatusTip(tr("Show information about %1").arg(PACKAGE_NAME));
     aboutAction->setMenuRole(QAction::AboutRole);
     aboutAction->setEnabled(false);
@@ -317,9 +317,9 @@ void DigiByteGUI::createActions()
     changePassphraseAction = new QAction(tr("&Change Passphrase…"), this);
     changePassphraseAction->setStatusTip(tr("Change the passphrase used for wallet encryption"));
     signMessageAction = new QAction(tr("Sign &message…"), this);
-    signMessageAction->setStatusTip(tr("Sign messages with your Drone 1 of None addresses to prove you own them"));
+    signMessageAction->setStatusTip(tr("Sign messages with your One of None addresses to prove you own them"));
     verifyMessageAction = new QAction(tr("&Verify message…"), this);
-    verifyMessageAction->setStatusTip(tr("Verify messages to ensure they were signed with specified Drone 1 of None addresses"));
+    verifyMessageAction->setStatusTip(tr("Verify messages to ensure they were signed with specified One of None addresses"));
     m_load_psbt_action = new QAction(tr("&Load PSBT from file…"), this);
     m_load_psbt_action->setStatusTip(tr("Load Partially Signed DigiByte Transaction"));
     m_load_psbt_clipboard_action = new QAction(tr("Load PSBT from &clipboard…"), this);
@@ -1485,7 +1485,7 @@ void DigiByteGUI::updateProxyIcon()
 
 void DigiByteGUI::updateWindowTitle()
 {
-    QString window_title = tr("Drone 1 of None");
+    QString window_title = tr("One of None");
 #ifdef ENABLE_WALLET
     if (walletFrame) {
         WalletModel* const wallet_model = walletFrame->currentWalletModel();

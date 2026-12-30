@@ -123,6 +123,9 @@ struct Params {
     int nAuxpowChainId{3425}; // 0x0D61 ("DG1")
     int nAuxpowStartHeight{0};
     bool fStrictChainId{true};
+    /** Test-only (regtest/testnet) fixed nBits override from nTestNBitsHeight onward (0 = disabled). */
+    int nTestNBitsHeight{0};
+    uint32_t nTestNBits{0};
     /** Unconditional hard pre-split checkpoint for wipe-out protection (height=0 or null hash = unset/TBD) */
     int nSplitCheckpointHeight{0};
     uint256 hashSplitCheckpoint;

@@ -294,6 +294,10 @@ public:
             consensus.nSplitCheckpointHeight = opts.split_checkpoint->first;
             consensus.hashSplitCheckpoint = opts.split_checkpoint->second;
         }
+        if (opts.test_nbits) {
+            consensus.nTestNBitsHeight = opts.test_nbits->first;
+            consensus.nTestNBits = opts.test_nbits->second;
+        }
         consensus.powLimit = ArithToUint256(~arith_uint256(0) >> 20);
         consensus.initialTarget[ALGO_ODO] = ArithToUint256(~arith_uint256(0) >> 36); // 16 difficulty
         consensus.initialTarget[ALGO_SHA256D] = consensus.powLimit;
@@ -616,6 +620,10 @@ public:
         if (opts.split_checkpoint) {
             consensus.nSplitCheckpointHeight = opts.split_checkpoint->first;
             consensus.hashSplitCheckpoint = opts.split_checkpoint->second;
+        }
+        if (opts.test_nbits) {
+            consensus.nTestNBitsHeight = opts.test_nbits->first;
+            consensus.nTestNBits = opts.test_nbits->second;
         }
         consensus.powLimit = uint256S("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
         // Set initial targets for all algorithms (easy difficulty for regtest)

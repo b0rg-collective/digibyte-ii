@@ -86,33 +86,33 @@ EXTRA_LIBRARIES += \
   $(LIBDIGIBYTE_ZMQ)
 
 if BUILD_DIGIBYTED
-  bin_PROGRAMS += dg1d
+  bin_PROGRAMS += 1x0d
 endif
 
 if BUILD_DIGIBYTE_NODE
-  bin_PROGRAMS += dg1-node
+  bin_PROGRAMS += 1x0-node
 endif
 
 if BUILD_DIGIBYTE_CLI
-  bin_PROGRAMS += dg1-cli
+  bin_PROGRAMS += 1x0-cli
 endif
 
 if BUILD_DIGIBYTE_TX
-  bin_PROGRAMS += dg1-tx
+  bin_PROGRAMS += 1x0-tx
 endif
 
 if ENABLE_WALLET
 if BUILD_DIGIBYTE_WALLET
-  bin_PROGRAMS += dg1-wallet
+  bin_PROGRAMS += 1x0-wallet
 endif
 endif
 
 if BUILD_DIGIBYTE_UTIL
-  bin_PROGRAMS += dg1-util
+  bin_PROGRAMS += 1x0-util
 endif
 
 if BUILD_DIGIBYTE_CHAINSTATE
-  bin_PROGRAMS += dg1-chainstate
+  bin_PROGRAMS += 1x0-chainstate
 endif
 
 .PHONY: FORCE check-symbols check-security
@@ -842,49 +842,49 @@ digibyte_bin_ldadd = \
 
 digibyte_bin_ldadd += $(BDB_LIBS) $(MINIUPNPC_LIBS) $(NATPMP_LIBS) $(EVENT_PTHREADS_LIBS) $(EVENT_LIBS) $(ZMQ_LIBS) $(SQLITE_LIBS)
 
-dg1d_SOURCES = $(digibyte_daemon_sources) init/digibyte-iid.cpp
-dg1d_CPPFLAGS = $(digibyte_bin_cppflags)
-dg1d_CXXFLAGS = $(digibyte_bin_cxxflags)
-dg1d_LDFLAGS = $(digibyte_bin_ldflags)
-dg1d_LDADD = $(LIBDIGIBYTE_NODE) $(digibyte_bin_ldadd)
+1x0d_SOURCES = $(digibyte_daemon_sources) init/digibyte-iid.cpp
+1x0d_CPPFLAGS = $(digibyte_bin_cppflags)
+1x0d_CXXFLAGS = $(digibyte_bin_cxxflags)
+1x0d_LDFLAGS = $(digibyte_bin_ldflags)
+1x0d_LDADD = $(LIBDIGIBYTE_NODE) $(digibyte_bin_ldadd)
 
-dg1_node_SOURCES = $(digibyte_daemon_sources) init/digibyte-node.cpp
-dg1_node_CPPFLAGS = $(digibyte_bin_cppflags)
-dg1_node_CXXFLAGS = $(digibyte_bin_cxxflags)
-dg1_node_LDFLAGS = $(digibyte_bin_ldflags)
-dg1_node_LDADD = $(LIBDIGIBYTE_NODE) $(digibyte_bin_ldadd) $(LIBDIGIBYTE_IPC) $(LIBMULTIPROCESS_LIBS)
+1x0_node_SOURCES = $(digibyte_daemon_sources) init/digibyte-node.cpp
+1x0_node_CPPFLAGS = $(digibyte_bin_cppflags)
+1x0_node_CXXFLAGS = $(digibyte_bin_cxxflags)
+1x0_node_LDFLAGS = $(digibyte_bin_ldflags)
+1x0_node_LDADD = $(LIBDIGIBYTE_NODE) $(digibyte_bin_ldadd) $(LIBDIGIBYTE_IPC) $(LIBMULTIPROCESS_LIBS)
 
 # digibyte-cli binary #
-dg1_cli_SOURCES = digibyte-ii-cli.cpp
-dg1_cli_CPPFLAGS = $(AM_CPPFLAGS) $(DIGIBYTE_INCLUDES) $(EVENT_CFLAGS)
-dg1_cli_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
-dg1_cli_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
+1x0_cli_SOURCES = digibyte-ii-cli.cpp
+1x0_cli_CPPFLAGS = $(AM_CPPFLAGS) $(DIGIBYTE_INCLUDES) $(EVENT_CFLAGS)
+1x0_cli_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
+1x0_cli_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
 
 if TARGET_WINDOWS
-dg1_cli_SOURCES += digibyte-ii-cli-res.rc
+1x0_cli_SOURCES += digibyte-ii-cli-res.rc
 endif
 
-dg1_cli_LDADD = \
+1x0_cli_LDADD = \
   $(LIBDIGIBYTE_CLI) \
   $(LIBUNIVALUE) \
   $(LIBDIGIBYTE_COMMON) \
   $(LIBDIGIBYTE_UTIL) \
   $(LIBDIGIBYTE_CRYPTO)
 
-dg1_cli_LDADD += $(EVENT_LIBS)
+1x0_cli_LDADD += $(EVENT_LIBS)
 #
 
 # digibyte-tx binary #
-dg1_tx_SOURCES = digibyte-ii-tx.cpp
-dg1_tx_CPPFLAGS = $(AM_CPPFLAGS) $(DIGIBYTE_INCLUDES)
-dg1_tx_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
-dg1_tx_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
+1x0_tx_SOURCES = digibyte-ii-tx.cpp
+1x0_tx_CPPFLAGS = $(AM_CPPFLAGS) $(DIGIBYTE_INCLUDES)
+1x0_tx_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
+1x0_tx_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
 
 if TARGET_WINDOWS
-dg1_tx_SOURCES += digibyte-ii-tx-res.rc
+1x0_tx_SOURCES += digibyte-ii-tx-res.rc
 endif
 
-dg1_tx_LDADD = \
+1x0_tx_LDADD = \
   $(LIBUNIVALUE) \
   $(LIBDIGIBYTE_COMMON) \
   $(LIBDIGIBYTE_UTIL) \
@@ -894,34 +894,34 @@ dg1_tx_LDADD = \
 #
 
 # digibyte-wallet binary #
-dg1_wallet_SOURCES = digibyte-ii-wallet.cpp
-dg1_wallet_SOURCES += init/digibyte-ii-wallet.cpp
-dg1_wallet_CPPFLAGS = $(digibyte_bin_cppflags)
-dg1_wallet_CXXFLAGS = $(digibyte_bin_cxxflags)
-dg1_wallet_LDFLAGS = $(digibyte_bin_ldflags)
+1x0_wallet_SOURCES = digibyte-ii-wallet.cpp
+1x0_wallet_SOURCES += init/digibyte-ii-wallet.cpp
+1x0_wallet_CPPFLAGS = $(digibyte_bin_cppflags)
+1x0_wallet_CXXFLAGS = $(digibyte_bin_cxxflags)
+1x0_wallet_LDFLAGS = $(digibyte_bin_ldflags)
 # Wallet RPC code references AuxpowMiner, which is implemented in the node library.
-dg1_wallet_LDADD = \
+1x0_wallet_LDADD = \
   $(LIBDIGIBYTE_WALLET_TOOL) \
   $(LIBDIGIBYTE_WALLET) \
   $(LIBDIGIBYTE_NODE) \
   $(digibyte_bin_ldadd)
 
 if TARGET_WINDOWS
-dg1_wallet_SOURCES += digibyte-ii-wallet-res.rc
+1x0_wallet_SOURCES += digibyte-ii-wallet-res.rc
 endif
 #
 
 # digibyte-util binary #
-dg1_util_SOURCES = digibyte-ii-util.cpp
-dg1_util_CPPFLAGS = $(AM_CPPFLAGS) $(DIGIBYTE_INCLUDES)
-dg1_util_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
-dg1_util_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
+1x0_util_SOURCES = digibyte-ii-util.cpp
+1x0_util_CPPFLAGS = $(AM_CPPFLAGS) $(DIGIBYTE_INCLUDES)
+1x0_util_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
+1x0_util_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(LIBTOOL_APP_LDFLAGS) $(PTHREAD_FLAGS)
 
 if TARGET_WINDOWS
-dg1_util_SOURCES += digibyte-ii-util-res.rc
+1x0_util_SOURCES += digibyte-ii-util-res.rc
 endif
 
-dg1_util_LDADD = \
+1x0_util_LDADD = \
   $(LIBDIGIBYTE_COMMON) \
   $(LIBDIGIBYTE_UTIL) \
   $(LIBUNIVALUE) \
@@ -931,16 +931,16 @@ dg1_util_LDADD = \
 #
 
 # digibyte-chainstate binary #
-dg1_chainstate_SOURCES = digibyte-ii-chainstate.cpp
-dg1_chainstate_CPPFLAGS = $(AM_CPPFLAGS) $(DIGIBYTE_INCLUDES) $(BOOST_CPPFLAGS)
-dg1_chainstate_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
+1x0_chainstate_SOURCES = digibyte-ii-chainstate.cpp
+1x0_chainstate_CPPFLAGS = $(AM_CPPFLAGS) $(DIGIBYTE_INCLUDES) $(BOOST_CPPFLAGS)
+1x0_chainstate_CXXFLAGS = $(AM_CXXFLAGS) $(PIE_FLAGS)
 
-dg1_chainstate_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(PTHREAD_FLAGS) $(LIBTOOL_APP_LDFLAGS) -static
-dg1_chainstate_LDADD = $(LIBDIGIBYTEKERNEL)
+1x0_chainstate_LDFLAGS = $(RELDFLAGS) $(AM_LDFLAGS) $(PTHREAD_FLAGS) $(LIBTOOL_APP_LDFLAGS) -static
+1x0_chainstate_LDADD = $(LIBDIGIBYTEKERNEL)
 
 # libtool is unable to calculate this indirect dependency, presumably because it's a subproject.
 # libsecp256k1 only needs to be linked in when libdigibytekernel is static.
-dg1_chainstate_LDADD += $(LIBSECP256K1)
+1x0_chainstate_LDADD += $(LIBSECP256K1)
 #
 
 # digibytekernel library #

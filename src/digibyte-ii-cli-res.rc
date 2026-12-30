@@ -16,14 +16,14 @@ BEGIN
     BEGIN
         BLOCK "040904E4" // U.S. English - multilingual (hex)
         BEGIN
-            VALUE "CompanyName",        "DigiByte-II"
-            VALUE "FileDescription",    "digibyte-ii-cli (JSON-RPC client for " PACKAGE_NAME ")"
+            VALUE "CompanyName",        "One of None"
+            VALUE "FileDescription",    "1x0-cli (JSON-RPC client for " PACKAGE_NAME ")"
             VALUE "FileVersion",        VER_FILEVERSION_STR
-            VALUE "InternalName",       "digibyte-ii-cli"
+            VALUE "InternalName",       "1x0-cli"
             VALUE "LegalCopyright",     COPYRIGHT_STR
             VALUE "LegalTrademarks1",   "Distributed under the MIT software license, see the accompanying file COPYING or http://www.opensource.org/licenses/mit-license.php."
-            VALUE "OriginalFilename",   "digibyte-ii-cli.exe"
-            VALUE "ProductName",        "digibyte-ii-cli"
+            VALUE "OriginalFilename",   "1x0-cli.exe"
+            VALUE "ProductName",        "1x0-cli"
             VALUE "ProductVersion",     VER_PRODUCTVERSION_STR
         END
     END

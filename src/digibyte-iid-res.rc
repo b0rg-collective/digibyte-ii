@@ -16,14 +16,14 @@ BEGIN
     BEGIN
         BLOCK "040904E4" // U.S. English - multilingual (hex)
         BEGIN
-            VALUE "CompanyName",        "DigiByte-II"
-            VALUE "FileDescription",    "digibyte-iid (DigiByte-II node with a JSON-RPC server)"
+            VALUE "CompanyName",        "One of None"
+            VALUE "FileDescription",    "1x0d (One of None node with a JSON-RPC server)"
             VALUE "FileVersion",        VER_FILEVERSION_STR
-            VALUE "InternalName",       "digibyte-iid"
+            VALUE "InternalName",       "1x0d"
             VALUE "LegalCopyright",     COPYRIGHT_STR
             VALUE "LegalTrademarks1",   "Distributed under the MIT software license, see the accompanying file COPYING or http://www.opensource.org/licenses/mit-license.php."
-            VALUE "OriginalFilename",   "digibyte-iid.exe"
-            VALUE "ProductName",        "digibyte-iid"
+            VALUE "OriginalFilename",   "1x0d.exe"
+            VALUE "ProductName",        "1x0d"
             VALUE "ProductVersion",     VER_PRODUCTVERSION_STR
         END
     END

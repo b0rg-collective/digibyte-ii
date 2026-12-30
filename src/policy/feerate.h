@@ -15,7 +15,7 @@
 #include <type_traits>
 
 
-const std::string CURRENCY_UNIT = "DG1"; // One formatted unit
+const std::string CURRENCY_UNIT = "1x0"; // One formatted unit
 const std::string CURRENCY_ATOM = "sat"; // One indivisible minimum value unit
 
 /* Used to determine type of fee estimation requested */

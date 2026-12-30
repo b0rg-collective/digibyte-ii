@@ -77,7 +77,7 @@
 // Application startup time (used for uptime calculation)
 const int64_t nStartupTime = GetTime();
 
-const char * const DIGIBYTE_CONF_FILENAME = "dg1.conf";
+const char * const DIGIBYTE_CONF_FILENAME = "1x0.conf";
 const char * const DIGIBYTE_SETTINGS_FILENAME = "settings.json";
 
 /** Mutex to protect dir_locks. */
@@ -782,12 +782,12 @@ void PrintExceptionContinue(const std::exception* pex, const char* pszThread)
 
 fs::path GetDefaultDataDir()
 {
-    // Windows: C:\Users\Username\AppData\Roaming\DroneOne
-    // macOS: ~/Library/Application Support/DroneOne
-    // Unix-like: ~/.droneone
+    // Windows: C:\Users\Username\AppData\Roaming\OneOfNone
+    // macOS: ~/Library/Application Support/OneOfNone
+    // Unix-like: ~/.oneofnone
 #ifdef WIN32
     // Windows
-    return GetSpecialFolderPath(CSIDL_APPDATA) / "DroneOne";
+    return GetSpecialFolderPath(CSIDL_APPDATA) / "OneOfNone";
 #else
     fs::path pathRet;
     char* pszHome = getenv("HOME");
@@ -797,10 +797,10 @@ fs::path GetDefaultDataDir()
         pathRet = fs::path(pszHome);
 #ifdef MAC_OSX
     // macOS
-    return pathRet / "Library/Application Support/DroneOne";
+    return pathRet / "Library/Application Support/OneOfNone";
 #else
     // Unix-like
-    return pathRet / ".droneone";
+    return pathRet / ".oneofnone";
 #endif
 #endif
 }

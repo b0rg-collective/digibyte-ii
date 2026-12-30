@@ -6,8 +6,8 @@ define(_CLIENT_VERSION_RC, 0)
 define(_CLIENT_VERSION_IS_RELEASE, true)
 define(_COPYRIGHT_YEAR, 2026)
 define(_COPYRIGHT_HOLDERS,[The %s developers])
-define(_COPYRIGHT_HOLDERS_SUBSTITUTION,[[Drone 1 of None Core]])
-AC_INIT([Drone 1 of None Core],m4_join([.], _CLIENT_VERSION_MAJOR, _CLIENT_VERSION_MINOR, _CLIENT_VERSION_BUILD)m4_if(_CLIENT_VERSION_RC, [0], [], [rc]_CLIENT_VERSION_RC),[https://b0rgcoin.com/dg1/],[dg1],[https://b0rgcoin.com/dg1/])
+define(_COPYRIGHT_HOLDERS_SUBSTITUTION,[[One of None Core]])
+AC_INIT([One of None Core],m4_join([.], _CLIENT_VERSION_MAJOR, _CLIENT_VERSION_MINOR, _CLIENT_VERSION_BUILD)m4_if(_CLIENT_VERSION_RC, [0], [], [rc]_CLIENT_VERSION_RC),[https://b0rgcoin.com/1x0/],[1x0],[https://b0rgcoin.com/1x0/])
 AC_CONFIG_SRCDIR([src/validation.cpp])
 AC_CONFIG_HEADERS([src/config/digibyte-config.h])
 AC_CONFIG_AUX_DIR([build-aux])
@@ -29,17 +29,17 @@ if test -n "$PKG_CONFIG_LIBDIR"; then
   PKG_CONFIG="env PKG_CONFIG_LIBDIR=$PKG_CONFIG_LIBDIR $PKG_CONFIG"
 fi
 
-DIGIBYTE_DAEMON_NAME=dg1d
-DIGIBYTE_GUI_NAME=dg1-qt
-DIGIBYTE_TEST_NAME=test_dg1
-DIGIBYTE_CLI_NAME=dg1-cli
-DIGIBYTE_TX_NAME=dg1-tx
-DIGIBYTE_UTIL_NAME=dg1-util
-DIGIBYTE_CHAINSTATE_NAME=dg1-chainstate
-DIGIBYTE_WALLET_TOOL_NAME=dg1-wallet
+DIGIBYTE_DAEMON_NAME=1x0d
+DIGIBYTE_GUI_NAME=1x0-qt
+DIGIBYTE_TEST_NAME=test_1x0
+DIGIBYTE_CLI_NAME=1x0-cli
+DIGIBYTE_TX_NAME=1x0-tx
+DIGIBYTE_UTIL_NAME=1x0-util
+DIGIBYTE_CHAINSTATE_NAME=1x0-chainstate
+DIGIBYTE_WALLET_TOOL_NAME=1x0-wallet
 dnl Multi Process
-DIGIBYTE_MP_NODE_NAME=dg1-node
-DIGIBYTE_MP_GUI_NAME=dg1-gui
+DIGIBYTE_MP_NODE_NAME=1x0-node
+DIGIBYTE_MP_GUI_NAME=1x0-gui
 
 dnl Unless the user specified ARFLAGS, force it to be cr
 dnl This is also the default as-of libtool 2.4.7

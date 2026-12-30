@@ -284,6 +284,10 @@ unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHead
     if (pindexLast == nullptr)
         return InitialDifficulty(params, algo);
 
+    if (params.fPowAllowMinDifficultyBlocks && params.nTestNBits != 0 && pindexLast->nHeight + 1 >= params.nTestNBitsHeight) {
+        return params.nTestNBits;
+    }
+
     if (params.fPowAllowMinDifficultyBlocks)
     {
         // Special difficulty rule for regtest:
