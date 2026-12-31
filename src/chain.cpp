@@ -20,6 +20,9 @@ CBlockIndex::CBlockIndex()
     for (unsigned i = 0; i < NUM_ALGOS_IMPL; i++) {
         lastAlgoBlocks[i] = nullptr;
     }
+    for (unsigned i = 0; i < 4; i++) {
+        lastLaneBlocks[i] = nullptr;
+    }
 }
 
 /**
@@ -40,8 +43,13 @@ CBlockIndex::CBlockIndex(const CBlockHeader& block)
 
     // Determine raw algo index from version bits:
     int rawAlgo = block.GetAlgo(); // This returns ALGO_UNKNOWN if it doesn't match recognized bits
+    for (unsigned i = 0; i < 4; i++) {
+        lastLaneBlocks[i] = nullptr;
+    }
     if (rawAlgo >= 0 && rawAlgo < NUM_ALGOS_IMPL) {
         lastAlgoBlocks[rawAlgo] = this;
+        const int laneIdx = GetLaneIndex(rawAlgo, block.IsAuxpow());
+        if (laneIdx >= 0) lastLaneBlocks[laneIdx] = this;
     } else {
         // We can log this occurrence:
         LogPrintf("CBlockIndex ctor: ALGO_UNKNOWN in block version=0x%08x\n", block.nVersion);

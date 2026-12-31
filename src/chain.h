@@ -213,6 +213,17 @@ public:
     //! DigiByte: Track last block per algorithm for multi-algo mining
     CBlockIndex *lastAlgoBlocks[NUM_ALGOS_IMPL];
 
+    //! 1x0 (N-04): O(1) last block per Shears 4-lane (0=SHA-Solo, 1=SHA-Aux, 2=Scrypt-Solo, 3=Scrypt-Aux)
+    CBlockIndex* lastLaneBlocks[4]{nullptr, nullptr, nullptr, nullptr};
+    bool m_lane_cache_valid{false};
+
+    static inline int GetLaneIndex(int algo, bool aux)
+    {
+        if (algo == ALGO_SHA256D) return aux ? 1 : 0;
+        if (algo == ALGO_SCRYPT) return aux ? 3 : 2;
+        return -1;
+    }
+
 
     /**
      * Full constructor that copies fields from a block header.

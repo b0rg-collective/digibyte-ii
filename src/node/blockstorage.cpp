@@ -249,7 +249,11 @@ CBlockIndex* BlockManager::AddToBlockIndex(const CBlockHeader& block, CBlockInde
     if (pindexNew->pprev) {
         memcpy(pindexNew->lastAlgoBlocks, pindexNew->pprev->lastAlgoBlocks, sizeof(pindexNew->lastAlgoBlocks));
         pindexNew->lastAlgoBlocks[pindexNew->GetAlgo()] = pindexNew;
+        memcpy(pindexNew->lastLaneBlocks, pindexNew->pprev->lastLaneBlocks, sizeof(pindexNew->lastLaneBlocks));
+        const int laneIdx = CBlockIndex::GetLaneIndex(pindexNew->GetAlgo(), pindexNew->IsAuxpow());
+        if (laneIdx >= 0) pindexNew->lastLaneBlocks[laneIdx] = pindexNew;
     }
+    pindexNew->m_lane_cache_valid = true;
     pindexNew->nTimeMax = (pindexNew->pprev ? std::max(pindexNew->pprev->nTimeMax, pindexNew->nTime) : pindexNew->nTime);
     pindexNew->nChainWork = (pindexNew->pprev ? pindexNew->pprev->nChainWork : 0) + GetBlockProof(*pindexNew);
     pindexNew->RaiseValidity(BLOCK_VALID_TREE);
@@ -480,7 +484,11 @@ bool BlockManager::LoadBlockIndex(const std::optional<uint256>& snapshot_blockha
         if (pindex->pprev) {
             memcpy(pindex->lastAlgoBlocks, pindex->pprev->lastAlgoBlocks, sizeof(pindex->lastAlgoBlocks));
             pindex->lastAlgoBlocks[pindex->GetAlgo()] = pindex;
+            memcpy(pindex->lastLaneBlocks, pindex->pprev->lastLaneBlocks, sizeof(pindex->lastLaneBlocks));
+            const int laneIdx = CBlockIndex::GetLaneIndex(pindex->GetAlgo(), pindex->IsAuxpow());
+            if (laneIdx >= 0) pindex->lastLaneBlocks[laneIdx] = pindex;
         }
+        pindex->m_lane_cache_valid = true;
         pindex->nChainWork = (pindex->pprev ? pindex->pprev->nChainWork : 0) + GetBlockProof(*pindex);
         pindex->nTimeMax = (pindex->pprev ? std::max(pindex->pprev->nTimeMax, pindex->nTime) : pindex->nTime);
 

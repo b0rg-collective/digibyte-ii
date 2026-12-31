@@ -386,12 +386,18 @@ static unsigned int GetNextWorkRequiredLanes(const CBlockIndex* pindexLast, cons
         if (floorTarget == 0 || floorTarget > powLimit) floorTarget = powLimit;
     }
 
-    // Walk back to the most recent block of this algo & lane since nLanesHeight
-    const int algoVersionBits = GetVersionForAlgo(algo);
-    const CBlockIndex* pindex = pindexLast;
-    while (pindex && pindex->nHeight >= params.nLanesHeight) {
-        if ((pindex->nVersion & BLOCK_VERSION_ALGO) == algoVersionBits && pindex->IsAuxpow() == aux) break;
-        pindex = pindex->pprev;
+    // O(1) lookup via CBlockIndex::lastLaneBlocks (N-04), with linear fallback for synthetic unit-test chains
+    const CBlockIndex* pindex = nullptr;
+    const int laneIdx = CBlockIndex::GetLaneIndex(algo, aux);
+    if (pindexLast->m_lane_cache_valid && laneIdx >= 0) {
+        pindex = pindexLast->lastLaneBlocks[laneIdx];
+    } else {
+        const int algoVersionBits = GetVersionForAlgo(algo);
+        pindex = pindexLast;
+        while (pindex && pindex->nHeight >= params.nLanesHeight) {
+            if ((pindex->nVersion & BLOCK_VERSION_ALGO) == algoVersionBits && pindex->IsAuxpow() == aux) break;
+            pindex = pindex->pprev;
+        }
     }
     if (pindex == nullptr || pindex->pprev == nullptr || pindex->nHeight < params.nLanesHeight) {
         return floorTarget.GetCompact();
