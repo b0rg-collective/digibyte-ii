@@ -626,8 +626,12 @@ static RPCHelpMan getblockheader()
 
     if (!fVerbose)
     {
+        const CBlockHeader header = pblockindex->GetBlockHeader(chainman.m_blockman);
+        if (header.IsAuxpow() && !header.auxpow) {
+            throw JSONRPCError(RPC_MISC_ERROR, "Block header AuxPoW data not available on disk");
+        }
         DataStream ssBlock{};
-        ssBlock << pblockindex->GetBlockHeader(chainman.m_blockman);
+        ssBlock << header;
         std::string strHex = HexStr(ssBlock);
         return strHex;
     }

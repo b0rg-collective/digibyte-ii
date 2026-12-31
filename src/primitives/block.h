@@ -37,7 +37,9 @@ public:
         if (obj.IsAuxpow())
         {
             SER_READ(obj, obj.auxpow = std::make_shared<CAuxPow>());
-            assert(obj.auxpow != nullptr);
+            if (!obj.auxpow) {
+                throw std::ios_base::failure("Cannot serialize AuxPoW CBlockHeader with null auxpow");
+            }
             READWRITE(*obj.auxpow);
         }
         else

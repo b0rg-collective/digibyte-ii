@@ -5,6 +5,7 @@
 #include <chain.h>
 #include <chainparams.h>
 #include <pow.h>
+#include <streams.h>
 #include <validation.h>
 #include <cmath>
 #include <test/util/random.h>
@@ -683,6 +684,32 @@ BOOST_AUTO_TEST_CASE(dgb2_presplit_early_difficulty_matches_history)
     // The new 1x0 initial target must still be used for the post-split reset.
     BOOST_CHECK_EQUAL(InitialDifficulty(params, ALGO_SHA256D), 0x1c00ffffU);
     BOOST_CHECK_EQUAL(UintToArith256(params.powLimit).GetCompact(), 0x1e0fffffU);
+}
+
+
+BOOST_AUTO_TEST_CASE(auxpow_header_null_serialize_no_abort)
+{
+    CBlockHeader hdr;
+    hdr.nVersion = BLOCK_VERSION_DEFAULT | BLOCK_VERSION_SHA256D;
+    hdr.SetAuxpowVersion(true);
+    BOOST_CHECK(hdr.IsAuxpow());
+    BOOST_CHECK(hdr.auxpow == nullptr);
+
+    // Serializing an AuxPoW header whose auxpow data is missing (e.g., pruned or header-only block)
+    // must throw std::ios_base::failure rather than aborting via assert(obj.auxpow != nullptr).
+    DataStream ss{};
+    BOOST_CHECK_THROW(ss << hdr, std::ios_base::failure);
+
+    // With valid auxpow attached, serialization and deserialization must round-trip cleanly.
+    CAuxPow::initAuxPow(hdr);
+    BOOST_CHECK(hdr.auxpow != nullptr);
+    DataStream ss_valid{};
+    ss_valid << hdr;
+    CBlockHeader roundtrip;
+    ss_valid >> roundtrip;
+    BOOST_CHECK(roundtrip.IsAuxpow());
+    BOOST_CHECK(roundtrip.auxpow != nullptr);
+    BOOST_CHECK_EQUAL(roundtrip.GetHash(), hdr.GetHash());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -241,7 +241,11 @@ static bool rest_headers(const std::any& context,
     case RESTResponseFormat::BINARY: {
         DataStream ssHeader{};
         for (const CBlockIndex *pindex : headers) {
-            ssHeader << pindex->GetBlockHeader(chainman.m_blockman);
+            const CBlockHeader hdr = pindex->GetBlockHeader(chainman.m_blockman);
+            if (hdr.IsAuxpow() && !hdr.auxpow) {
+                return RESTERR(req, HTTP_NOT_FOUND, "Block header AuxPoW data not available on disk");
+            }
+            ssHeader << hdr;
         }
 
         std::string binaryHeader = ssHeader.str();
@@ -253,7 +257,11 @@ static bool rest_headers(const std::any& context,
     case RESTResponseFormat::HEX: {
         DataStream ssHeader{};
         for (const CBlockIndex *pindex : headers) {
-            ssHeader << pindex->GetBlockHeader(chainman.m_blockman);
+            const CBlockHeader hdr = pindex->GetBlockHeader(chainman.m_blockman);
+            if (hdr.IsAuxpow() && !hdr.auxpow) {
+                return RESTERR(req, HTTP_NOT_FOUND, "Block header AuxPoW data not available on disk");
+            }
+            ssHeader << hdr;
         }
 
         std::string strHex = HexStr(ssHeader) + "\n";

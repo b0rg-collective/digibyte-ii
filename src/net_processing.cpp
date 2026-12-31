@@ -4475,6 +4475,11 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
         for (; pindex; pindex = m_chainman.ActiveChain().Next(pindex))
         {
             CBlock header(pindex->GetBlockHeader(m_chainman.m_blockman));
+            if (header.IsAuxpow() && !header.auxpow) {
+                LogPrint(BCLog::NET, "getheaders: AuxPoW header unavailable on disk at height %d (%s) for peer=%d\n",
+                         pindex->nHeight, pindex->GetBlockHash().ToString(), pfrom.GetId());
+                break;
+            }
             const size_t nHeaderSize = ::GetSerializeSize(header, pfrom.GetCommonVersion());
             if (!vHeaders.empty() && nTotalSize + nHeaderSize > MAX_HEADERS_MESSAGE_SIZE) {
                 break;
@@ -6034,14 +6039,24 @@ bool PeerManagerImpl::SendMessages(CNode* pto)
                     pBestIndex = pindex;
                     if (fFoundStartingHeader) {
                         // add this to the headers message
-                        vHeaders.emplace_back(pindex->GetBlockHeader(m_chainman.m_blockman));
+                        CBlockHeader hdr = pindex->GetBlockHeader(m_chainman.m_blockman);
+                        if (hdr.IsAuxpow() && !hdr.auxpow) {
+                            fRevertToInv = true;
+                            break;
+                        }
+                        vHeaders.emplace_back(std::move(hdr));
                     } else if (PeerHasHeader(&state, pindex)) {
                         continue; // keep looking for the first new block
                     } else if (pindex->pprev == nullptr || PeerHasHeader(&state, pindex->pprev)) {
                         // Peer doesn't have this header but they do have the prior one.
                         // Start sending headers.
+                        CBlockHeader hdr = pindex->GetBlockHeader(m_chainman.m_blockman);
+                        if (hdr.IsAuxpow() && !hdr.auxpow) {
+                            fRevertToInv = true;
+                            break;
+                        }
                         fFoundStartingHeader = true;
-                        vHeaders.emplace_back(pindex->GetBlockHeader(m_chainman.m_blockman));
+                        vHeaders.emplace_back(std::move(hdr));
                     } else {
                         // Peer doesn't have this header or the prior one -- nothing will
                         // connect, so bail out.
