@@ -712,4 +712,46 @@ BOOST_AUTO_TEST_CASE(auxpow_header_null_serialize_no_abort)
     BOOST_CHECK_EQUAL(roundtrip.GetHash(), hdr.GetHash());
 }
 
+
+BOOST_AUTO_TEST_CASE(v82612_v4_getblockproof_active_algos)
+{
+    const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
+    const Consensus::Params& params = chainParams->GetConsensus();
+    const int v4H = params.workComputationChangeTarget; // 1,430,000
+    BOOST_CHECK_GT(v4H, params.nV82612ForkHeight);
+
+    uint256 dummyHash = uint256::ONE;
+    CBlockIndex prev;
+    prev.phashBlock = &dummyHash;
+    prev.nHeight = v4H - 1;
+    prev.nTime = 1840000000;
+    prev.nVersion = BLOCK_VERSION_DEFAULT | BLOCK_VERSION_SHA256D;
+    prev.nBits = params.nSoloFloorBits;
+    prev.pprev = nullptr;
+    prev.m_lane_cache_valid = true; // no prior lane blocks -> falls back cleanly to floorTarget
+
+    CBlockIndex cur;
+    cur.phashBlock = &dummyHash;
+    cur.pprev = &prev;
+    cur.nHeight = v4H;
+    cur.nTime = prev.nTime + 30;
+    cur.nVersion = BLOCK_VERSION_DEFAULT | BLOCK_VERSION_SHA256D;
+    cur.nBits = params.nSoloFloorBits;
+
+    // Post-v8.26.12: V4 GetBlockProof uses active-algo count (2: SHA-256D + Scrypt),
+    // NOT hardcoded NUM_ALGOS (5), preventing the ~10^39x chainwork discontinuity at 1,430,000.
+    const arith_uint256 v4Work = GetBlockProof(cur);
+    const arith_uint256 preV4Work = GetBlockProof(prev);
+    BOOST_CHECK(v4Work > 0);
+    // Compute exact expected 2-algo geometric mean: sqrt(target_sha) * sqrt(target_scrypt)
+    arith_uint256 tSha, tScr;
+    tSha.SetCompact(params.nSoloFloorBits);
+    tScr.SetCompact(params.nScryptSoloFloorBits);
+    arith_uint256 expectedAvg = tSha.ApproxNthRoot(2) * tScr.ApproxNthRoot(2);
+    arith_uint256 expectedWork = ((~expectedAvg / (expectedAvg + 1)) + 1) << 7;
+    BOOST_CHECK(v4Work == expectedWork);
+    // Sanity: v4Work must NOT explode by 10^39x relative to preV4Work (within ~10^6x is normal scaling)
+    BOOST_CHECK(v4Work.getdouble() / preV4Work.getdouble() < 1e6);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
