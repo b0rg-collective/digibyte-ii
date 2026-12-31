@@ -426,26 +426,20 @@ QString TransactionTableModel::formatTxToAddress(const TransactionRecord *wtx, b
 
 QVariant TransactionTableModel::addressColor(const TransactionRecord *wtx) const
 {
-    // Check if we're using dark theme
-    QString currentTheme = walletModel->getOptionsModel()->data(walletModel->getOptionsModel()->index(OptionsModel::Theme), Qt::EditRole).toString();
-    bool isDarkTheme = (currentTheme == "dark");
-
-    // Always return the appropriate color for the current theme
-    // Dark theme: white text, Light theme: dark blue text
+    // The wallet UI is always the dark B0RGAXE theme, including the legacy "light" key.
+    const QColor textColor(230, 255, 233);
     switch(wtx->type)
     {
     case TransactionRecord::RecvWithAddress:
     case TransactionRecord::SendToAddress:
     case TransactionRecord::Generated:
         {
-        // Return theme-appropriate color for both labeled and unlabeled addresses
-        return isDarkTheme ? QColor(255, 255, 255) : QColor(0, 51, 102);
+        return textColor;
         } break;
     default:
         break;
     }
-    // For other transaction types, also return theme-appropriate color
-    return isDarkTheme ? QColor(255, 255, 255) : QColor(0, 51, 102);
+    return textColor;
 }
 
 QString TransactionTableModel::formatTxAmount(const TransactionRecord *wtx, bool showUnconfirmed, DigiByteUnits::SeparatorStyle separators) const
@@ -576,11 +570,7 @@ QVariant TransactionTableModel::data(const QModelIndex &index, int role) const
         return column_alignments[index.column()];
     case Qt::ForegroundRole:
         {
-            // Check if we're using dark theme
-            QString currentTheme = walletModel->getOptionsModel()->data(walletModel->getOptionsModel()->index(OptionsModel::Theme), Qt::EditRole).toString();
-            bool isDarkTheme = (currentTheme == "dark");
-            
-            // Use the "danger" color for abandoned transactions
+            // Always use B0RGAXE dark-theme colors so dates and addresses stay readable.
             if(rec->status.status == TransactionStatus::Abandoned)
             {
                 return COLOR_TX_STATUS_DANGER;
@@ -589,28 +579,20 @@ QVariant TransactionTableModel::data(const QModelIndex &index, int role) const
             if(!rec->status.countsForBalance && rec->status.status != TransactionStatus::Immature)
             {
                 // Let the specific column logic below handle the actual colors
-                // This used to return gray, but we want theme-aware colors
             }
             if(index.column() == Amount && (rec->credit+rec->debit) < 0)
             {
-                // Red for negative amounts
-                return isDarkTheme ? QColor(255, 70, 70) : QColor(200, 0, 0);
+                return QColor(255, 138, 128);
             }
             if(index.column() == Amount)
             {
-                // Green for positive amounts
-                return isDarkTheme ? QColor(100, 255, 100) : QColor(0, 150, 0);
+                return QColor(111, 220, 140);
             }
             if(index.column() == ToAddress)
             {
                 return addressColor(rec);
             }
-            if(index.column() == Date)
-            {
-                return isDarkTheme ? QColor(255, 255, 255) : QColor(0, 51, 102);
-            }
-            // Default color for all other columns (Type, etc.)
-            return isDarkTheme ? QColor(255, 255, 255) : QColor(0, 51, 102);
+            return QColor(230, 255, 233);
         }
         break;
     case TypeRole:

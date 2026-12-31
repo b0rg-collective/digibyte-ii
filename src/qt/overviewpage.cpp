@@ -36,7 +36,7 @@ class TxViewDelegate : public QAbstractItemDelegate
 public:
     explicit TxViewDelegate(const PlatformStyle* _platformStyle, QObject* parent = nullptr)
         : QAbstractItemDelegate(parent), unit(DigiByteUnits::Unit::DGB),
-        platformStyle(_platformStyle), isDarkTheme(false)
+        platformStyle(_platformStyle), isDarkTheme(true)
     {
         connect(this, &TxViewDelegate::width_changed, this, &TxViewDelegate::sizeHintChanged);
     }
@@ -84,12 +84,11 @@ public:
         if(amount < 0)
         {
             // Red for negative amounts
-            foreground = isDarkTheme ? QColor(255, 70, 70) : QColor(200, 0, 0);
+            foreground = QColor(255, 138, 128);
         }
         else
         {
-            // Green for positive amounts
-            foreground = isDarkTheme ? QColor(100, 255, 100) : QColor(0, 150, 0);
+            foreground = QColor(111, 220, 140);
         }
         painter->setPen(foreground);
         QString amountText = DigiByteUnits::formatWithUnit(unit, amount, true, DigiByteUnits::SeparatorStyle::ALWAYS);
@@ -102,7 +101,7 @@ public:
         painter->drawText(amountRect, Qt::AlignRight | Qt::AlignVCenter, amountText, &amount_bounding_rect);
 
         // Use theme-aware color for date text
-        QColor dateColor = isDarkTheme ? QColor(255, 255, 255) : QColor(0, 51, 102);
+        QColor dateColor = QColor(230, 255, 233);
         painter->setPen(dateColor);
         QRect date_bounding_rect;
         painter->drawText(amountRect, Qt::AlignLeft | Qt::AlignVCenter, GUIUtil::dateTimeStr(date), &date_bounding_rect);
@@ -264,9 +263,7 @@ void OverviewPage::setWalletModel(WalletModel *model)
     this->walletModel = model;
     if(model && model->getOptionsModel())
     {
-        // Check current theme and update delegate
-        QString currentTheme = model->getOptionsModel()->data(model->getOptionsModel()->index(OptionsModel::Theme), Qt::EditRole).toString();
-        txdelegate->isDarkTheme = (currentTheme == "dark");
+        txdelegate->isDarkTheme = true;
         
         // Set up transaction list
         filter.reset(new TransactionFilterProxy());
@@ -332,9 +329,7 @@ void OverviewPage::updateDisplayUnit()
         // Update txdelegate->unit with the current unit
         txdelegate->unit = walletModel->getOptionsModel()->getDisplayUnit();
         
-        // Update theme too
-        QString currentTheme = walletModel->getOptionsModel()->data(walletModel->getOptionsModel()->index(OptionsModel::Theme), Qt::EditRole).toString();
-        txdelegate->isDarkTheme = (currentTheme == "dark");
+        txdelegate->isDarkTheme = true;
 
         ui->listTransactions->update();
     }

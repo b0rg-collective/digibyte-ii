@@ -56,17 +56,26 @@
 
 #include <QApplication>
 #include <QDebug>
+#include <QEvent>
 #include <QFile>
+#include <QColor>
 #include <QLatin1String>
 #include <QLibraryInfo>
 #include <QLocale>
 #include <QMessageBox>
+#include <QPalette>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QThread>
 #include <QTimer>
 #include <QTranslator>
+#include <QWidget>
 #include <QWindow>
+
+#if defined(Q_OS_WIN)
+#include <windows.h>
+#include <dwmapi.h>
+#endif
 
 #if defined(QT_STATICPLUGIN)
 #include <QtPlugin>
@@ -224,6 +233,66 @@ void DebugMessageHandler(QtMsgType type, const QMessageLogContext& context, cons
     }
 }
 
+#if defined(Q_OS_WIN)
+namespace {
+// These DWM attributes are newer than the MinGW dwmapi.h shipped with this toolchain.
+constexpr DWORD kDwmwaUseImmersiveDarkMode = 20;
+constexpr DWORD kDwmwaUseImmersiveDarkModeLegacy = 19;
+constexpr DWORD kDwmwaCaptionColor = 35;
+constexpr DWORD kDwmwaTextColor = 36;
+
+bool IsWindows11OrLater()
+{
+    using RtlGetVersionFn = LONG(WINAPI*)(OSVERSIONINFOW*);
+    HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    if (!ntdll) return false;
+    auto rtl_get_version = reinterpret_cast<RtlGetVersionFn>(GetProcAddress(ntdll, "RtlGetVersion"));
+    if (!rtl_get_version) return false;
+    OSVERSIONINFOW info{};
+    info.dwOSVersionInfoSize = sizeof(info);
+    if (rtl_get_version(&info) != 0) return false;
+    return info.dwMajorVersion > 10 || (info.dwMajorVersion == 10 && info.dwBuildNumber >= 22000);
+}
+
+void ApplyDarkTitleBar(QWidget* widget)
+{
+    if (!widget || !widget->isWindow()) return;
+
+    HWND hwnd = reinterpret_cast<HWND>(widget->winId());
+    if (!hwnd) return;
+
+    const BOOL enabled = TRUE;
+    // Attribute 20 is the documented dark-mode flag. Windows 10 builds before 20H1 used 19.
+    if (FAILED(DwmSetWindowAttribute(hwnd, kDwmwaUseImmersiveDarkMode, &enabled, sizeof(enabled)))) {
+        DwmSetWindowAttribute(hwnd, kDwmwaUseImmersiveDarkModeLegacy, &enabled, sizeof(enabled));
+    }
+
+    if (!IsWindows11OrLater()) return;
+
+    // COLORREF is 0x00BBGGRR. RGB() produces that layout.
+    const COLORREF caption = RGB(0x03, 0x06, 0x03); // #030603
+    const COLORREF text = RGB(0xe6, 0xff, 0xe9);    // #e6ffe9
+    DwmSetWindowAttribute(hwnd, kDwmwaCaptionColor, &caption, sizeof(caption));
+    DwmSetWindowAttribute(hwnd, kDwmwaTextColor, &text, sizeof(text));
+}
+
+class DarkTitleBarFilter : public QObject
+{
+public:
+    using QObject::QObject;
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        const QEvent::Type type = event->type();
+        if (type == QEvent::Show || type == QEvent::WinIdChange) {
+            ApplyDarkTitleBar(qobject_cast<QWidget*>(watched));
+        }
+        return false;
+    }
+};
+} // namespace
+#endif
+
 static int qt_argc = 1;
 static const char* qt_argv = "digibyte-ii-qt";
 
@@ -293,12 +362,16 @@ bool DigiByteApplication::createOptionsModel(bool resetSettings)
 
 void DigiByteApplication::applyTheme()
 {
-    if (!optionsModel) return;
-    
-    QString theme = optionsModel->getOption(OptionsModel::Theme).toString();
-    if (theme.isEmpty()) {
-        // Default to DGB2 Light theme if no theme is selected
-        theme = "light";
+    // Intro, early error boxes, and the splash run before OptionsModel exists.
+    // Apply the B0RGAXE stylesheet immediately so those surfaces are never left
+    // on the platform's default light or blue chrome.
+    QString theme = "dark";
+    if (optionsModel) {
+        theme = optionsModel->getOption(OptionsModel::Theme).toString();
+    }
+    if (theme.isEmpty() || theme == "light") {
+        // Default to the B0RGAXE theme. The old "light" key now loads the same green stylesheet.
+        theme = "dark";
     }
     
     // NOTE: CSS hot-loading functionality DISABLED for production
@@ -339,11 +412,20 @@ void DigiByteApplication::applyTheme()
     if (file.open(QFile::ReadOnly)) {
         QString styleSheet = QLatin1String(file.readAll());
         
-        // On macOS, we need to ensure the stylesheet is applied after the native style
-        #ifdef Q_OS_MACOS
-        // Force style refresh on macOS
+        // Fusion keeps native platform chrome from leaking leftover system blues.
         setStyle(QStyleFactory::create("Fusion"));
-        #endif
+        QPalette pal = palette();
+        pal.setColor(QPalette::Window, QColor(3, 6, 3));
+        pal.setColor(QPalette::WindowText, QColor(230, 255, 233));
+        pal.setColor(QPalette::Base, QColor(13, 9, 7));
+        pal.setColor(QPalette::Text, QColor(230, 255, 233));
+        pal.setColor(QPalette::Button, QColor(15, 27, 16));
+        pal.setColor(QPalette::ButtonText, QColor(230, 255, 233));
+        pal.setColor(QPalette::Highlight, QColor(18, 48, 26));
+        pal.setColor(QPalette::HighlightedText, QColor(93, 255, 122));
+        pal.setColor(QPalette::Link, QColor(93, 255, 122));
+        pal.setColor(QPalette::LinkVisited, QColor(143, 191, 159));
+        setPalette(pal);
         
         setStyleSheet(styleSheet);
         file.close();
@@ -362,11 +444,11 @@ void DigiByteApplication::loadExternalStyleSheet()
     if (file.open(QFile::ReadOnly)) {
         QString styleSheet = QLatin1String(file.readAll());
         
-        // On macOS, we need to ensure the stylesheet is applied after the native style
-        #ifdef Q_OS_MACOS
-        // Force style refresh on macOS
         setStyle(QStyleFactory::create("Fusion"));
-        #endif
+        QPalette pal = palette();
+        pal.setColor(QPalette::Highlight, QColor(18, 48, 26));
+        pal.setColor(QPalette::HighlightedText, QColor(93, 255, 122));
+        setPalette(pal);
         
         setStyleSheet(styleSheet);
         file.close();
@@ -653,6 +735,13 @@ int GuiMain(int argc, char* argv[])
 
     DigiByteApplication app;
     GUIUtil::LoadFont(QStringLiteral(":/fonts/monospace"));
+    // Theme the process before the data-dir chooser or any startup error dialog.
+    app.applyTheme();
+#if defined(Q_OS_WIN)
+    // Native captions stay light unless DWM is told otherwise. Catch every top-level
+    // window, including dialogs created later, as soon as it is shown.
+    app.installEventFilter(new DarkTitleBarFilter(&app));
+#endif
 
     /// 2. Parse command-line options. We do this after qt in order to show an error if there are problems parsing these
     // Command-line options take precedence:

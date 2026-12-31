@@ -20,7 +20,7 @@
       <bool>false</bool>
      </property>
      <property name="styleSheet">
-      <string notr="true">QLabel { background-color: #6bb6ff; color: #003366; padding: 10px; border-radius: 4px; }</string>
+      <string notr="true">QLabel { background-color: #0f1b10; color: #ffd27a; padding: 10px; border-radius: 4px; border: 1px solid #5dff7a; }</string>
      </property>
      <property name="wordWrap">
       <bool>true</bool>
@@ -703,9 +703,9 @@
                    <colorrole role="Light">
                     <brush brushstyle="SolidPattern">
                      <color alpha="255">
-                      <red>0</red>
-                      <green>255</green>
-                      <blue>0</blue>
+                      <red>111</red>
+                      <green>220</green>
+                      <blue>140</blue>
                      </color>
                     </brush>
                    </colorrole>
@@ -714,9 +714,9 @@
                    <colorrole role="Light">
                     <brush brushstyle="SolidPattern">
                      <color alpha="255">
-                      <red>0</red>
-                      <green>255</green>
-                      <blue>0</blue>
+                      <red>111</red>
+                      <green>220</green>
+                      <blue>140</blue>
                      </color>
                     </brush>
                    </colorrole>
@@ -725,9 +725,9 @@
                    <colorrole role="Light">
                     <brush brushstyle="SolidPattern">
                      <color alpha="255">
-                      <red>0</red>
-                      <green>255</green>
-                      <blue>0</blue>
+                      <red>111</red>
+                      <green>220</green>
+                      <blue>140</blue>
                      </color>
                     </brush>
                    </colorrole>
@@ -784,8 +784,8 @@
                     <brush brushstyle="SolidPattern">
                      <color alpha="255">
                       <red>255</red>
-                      <green>0</green>
-                      <blue>0</blue>
+                      <green>138</green>
+                      <blue>128</blue>
                      </color>
                     </brush>
                    </colorrole>
@@ -795,8 +795,8 @@
                     <brush brushstyle="SolidPattern">
                      <color alpha="255">
                       <red>255</red>
-                      <green>0</green>
-                      <blue>0</blue>
+                      <green>138</green>
+                      <blue>128</blue>
                      </color>
                     </brush>
                    </colorrole>
@@ -806,8 +806,8 @@
                     <brush brushstyle="SolidPattern">
                      <color alpha="255">
                       <red>255</red>
-                      <green>0</green>
-                      <blue>0</blue>
+                      <green>138</green>
+                      <blue>128</blue>
                      </color>
                     </brush>
                    </colorrole>

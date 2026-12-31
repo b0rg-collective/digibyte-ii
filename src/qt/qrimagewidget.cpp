@@ -7,6 +7,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QColor>
 #include <QDrag>
 #include <QFontDatabase>
 #include <QMenu>
@@ -49,12 +50,15 @@ bool QRImageWidget::setQR(const QString& data, const QString& text)
         return false;
     }
 
+    // High-contrast B0RGAXE colors: near-black modules on pale green.
+    const QRgb qrDark = qRgb(3, 6, 3);
+    const QRgb qrLight = qRgb(230, 255, 233);
     QImage qrImage = QImage(code->width + 8, code->width + 8, QImage::Format_RGB32);
-    qrImage.fill(0xffffff);
+    qrImage.fill(qrLight);
     unsigned char *p = code->data;
     for (int y = 0; y < code->width; ++y) {
         for (int x = 0; x < code->width; ++x) {
-            qrImage.setPixel(x + 4, y + 4, ((*p & 1) ? 0x0 : 0xffffff));
+            qrImage.setPixel(x + 4, y + 4, ((*p & 1) ? qrDark : qrLight));
             ++p;
         }
     }
@@ -62,9 +66,10 @@ bool QRImageWidget::setQR(const QString& data, const QString& text)
 
     const int qr_image_size = QR_IMAGE_SIZE + (text.isEmpty() ? 0 : 2 * QR_IMAGE_MARGIN);
     QImage qrAddrImage(qr_image_size, qr_image_size, QImage::Format_RGB32);
-    qrAddrImage.fill(0xffffff);
+    qrAddrImage.fill(qrLight);
     {
         QPainter painter(&qrAddrImage);
+        painter.setPen(QColor(3, 6, 3));
         painter.drawImage(QR_IMAGE_MARGIN, 0, qrImage.scaled(QR_IMAGE_SIZE, QR_IMAGE_SIZE));
 
         if (!text.isEmpty()) {

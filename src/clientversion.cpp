@@ -80,9 +80,9 @@ std::string CopyrightHolders(const std::string& strPrefix)
     const auto copyright_devs = strprintf(_(COPYRIGHT_HOLDERS).translated, COPYRIGHT_HOLDERS_SUBSTITUTION);
     std::string strCopyrightHolders = strPrefix + copyright_devs;
 
-    // Make sure DigiByte-II Core copyright is not removed by accident
-    if (copyright_devs.find("DigiByte-II Core") == std::string::npos) {
-        strCopyrightHolders += "\n" + strPrefix + "The DigiByte-II Core developers";
+    // Make sure the One of None Core copyright is not removed by accident
+    if (copyright_devs.find("One of None Core") == std::string::npos) {
+        strCopyrightHolders += "\n" + strPrefix + "The One of None Core developers";
     }
     return strCopyrightHolders;
 }

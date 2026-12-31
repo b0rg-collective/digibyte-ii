@@ -45,7 +45,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, bool enableWallet)
     ui->threadsScriptVerif->setMinimum(-GetNumCores());
     ui->threadsScriptVerif->setMaximum(MAX_SCRIPTCHECK_THREADS);
     ui->pruneWarning->setVisible(false);
-    ui->pruneWarning->setStyleSheet("QLabel { color: red; }");
+    ui->pruneWarning->setStyleSheet("QLabel { color: #ff8a80; }");
 
     ui->pruneSize->setEnabled(false);
     connect(ui->prune, &QPushButton::toggled, ui->pruneSize, &QWidget::setEnabled);
@@ -103,8 +103,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, bool enableWallet)
 
     /* Theme selector */
 
-    ui->theme->addItem(QString("DGB2-Dark"), QVariant("dark"));
-    ui->theme->addItem(QString("DGB2-Light"), QVariant("light"));
+    ui->theme->addItem(QString("B0RGAXE"), QVariant("dark"));
  
 
 
@@ -376,7 +375,7 @@ void OptionsDialog::togglePruneWarning(bool enabled)
 
 void OptionsDialog::showRestartWarning(bool fPersistent)
 {
-    ui->statusLabel->setStyleSheet("QLabel { color: red; }");
+    ui->statusLabel->setStyleSheet("QLabel { color: #ff8a80; }");
 
     if(fPersistent)
     {
@@ -411,7 +410,7 @@ void OptionsDialog::updateProxyValidationState()
     else
     {
         setOkButtonState(false);
-        ui->statusLabel->setStyleSheet("QLabel { color: red; }");
+        ui->statusLabel->setStyleSheet("QLabel { color: #ff8a80; }");
         ui->statusLabel->setText(tr("The supplied proxy address is invalid."));
     }
 }
