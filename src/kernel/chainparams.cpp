@@ -92,8 +92,8 @@ public:
         // Governs: SHA-256 + Scrypt AuxPoW activation, Scrypt algo activation,
         // 2-algo 300s per-algo target spacing, per-algo difficulty reset at split,
         // and SIGHASH_FORKID replay protection.
-        // TBD: confirm final mainnet split height with the user before release.
-        static constexpr int MAINNET_DG1_SPLIT_HEIGHT = 120500;
+        // Locked mainnet split height for One of None (1x0): DGB2 tip (117,757) + 1.
+        static constexpr int MAINNET_DG1_SPLIT_HEIGHT = 117758;
         consensus.nAuxpowChainId = 3425; // 0x0D61 ("DG1"), unused across known AuxPoW chains
         consensus.nAuxpowStartHeight = MAINNET_DG1_SPLIT_HEIGHT;
         consensus.fStrictChainId = true;
@@ -108,10 +108,9 @@ public:
         consensus.nSoloClimbHalfLife = 7 * 60 + 30;  // solo lanes climb 4x faster on quick blocks
         consensus.nStallGuardDelay = 60 * 60;        // StallGuard: if no block for 1 hour...
         consensus.nStallGuardStep = 15 * 60;         // ...halve difficulty every 15 minutes down to lane floor
-        // TBD (wipe-out protection): fill with the real pre-split DGB2 block height
-        // (e.g. MAINNET_DG1_SPLIT_HEIGHT - 1) and block hash shortly before launch.
-        consensus.nSplitCheckpointHeight = 0;
-        consensus.hashSplitCheckpoint = uint256{};
+        // Hard pre-split DGB2 checkpoint (height 117,757, locked at launch) for wipe-out protection.
+        consensus.nSplitCheckpointHeight = 117757;
+        consensus.hashSplitCheckpoint = uint256S("0x000000000000014f4bc9bf3b0265a6567ca0acc2e4ffbb3e918db296c27b3481");
 
         consensus.powLimit = ArithToUint256(~arith_uint256(0) >> 20);
         consensus.initialTarget[ALGO_ODO] = ArithToUint256(~arith_uint256(0) >> 40); // 256 difficulty
@@ -258,7 +257,7 @@ public:
                 {50000, uint256S("0x00000000000003c6ffd8d647c02ec5e41ece36327025ed0836c0c3e26e90e959")},
                 {100000, uint256S("0x000000000000043dbaec26f35b726dbe9671a9c206877ac7a461f89f89dce9d5")},
                 {117000, uint256S("0x0000000000000bc72f40a3868158877adfa46a94b421353cbb64b92f012f11af")},
-                // TBD: add pre-split checkpoint (e.g. MAINNET_DG1_SPLIT_HEIGHT - 1) before launch
+                {117757, uint256S("0x000000000000014f4bc9bf3b0265a6567ca0acc2e4ffbb3e918db296c27b3481")},
             }
         };
 

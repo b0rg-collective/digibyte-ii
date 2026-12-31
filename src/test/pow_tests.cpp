@@ -302,20 +302,23 @@ BOOST_AUTO_TEST_CASE(dgb2_auxpow_activation_gating)
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& params = chainParams->GetConsensus();
 
-    BOOST_CHECK_EQUAL(params.nAuxpowStartHeight, 119500);
+    // Locked 1x0 mainnet split height and hard pre-split checkpoint.
+    BOOST_CHECK_EQUAL(params.nAuxpowStartHeight, 117758);
+    BOOST_CHECK_EQUAL(params.nLanesHeight, 117758);
+    BOOST_CHECK_EQUAL(params.nSplitCheckpointHeight, 117757);
+    BOOST_CHECK_EQUAL(params.hashSplitCheckpoint, uint256S("0x000000000000014f4bc9bf3b0265a6567ca0acc2e4ffbb3e918db296c27b3481"));
 
-    // Scrypt must be rejected before 119,500 (including old v8.26.6 range 117,900..119,499)
-    // and accepted from 119,500 onward.
-    for (int prevHeight : {0, 117899, 117900, 118500, 119498}) {
+    // Scrypt must be rejected before split height (117,758) and accepted from 117,758 onward.
+    for (int prevHeight : {0, 100000, 117000, 117756}) {
         CBlockIndex prev;
-        prev.nHeight = prevHeight; // next block height = prevHeight + 1 <= 119499
+        prev.nHeight = prevHeight; // next block height = prevHeight + 1 < 117758
         BOOST_CHECK(IsAlgoActive(&prev, params, ALGO_SHA256D));
         BOOST_CHECK(!IsAlgoActive(&prev, params, ALGO_SCRYPT));
     }
 
-    for (int prevHeight : {119499, 119500, 120000}) {
+    for (int prevHeight : {117757, 117758, 120000}) {
         CBlockIndex prev;
-        prev.nHeight = prevHeight; // next block height = prevHeight + 1 >= 119500
+        prev.nHeight = prevHeight; // next block height = prevHeight + 1 >= 117758
         BOOST_CHECK(IsAlgoActive(&prev, params, ALGO_SHA256D));
         BOOST_CHECK(IsAlgoActive(&prev, params, ALGO_SCRYPT));
     }
