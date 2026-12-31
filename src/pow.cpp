@@ -409,7 +409,7 @@ static unsigned int GetNextWorkRequiredLanes(const CBlockIndex* pindexLast, cons
     if (timediff > limit) timediff = limit;
 
     int64_t halflife = (params.nLanesHalfLife > 0) ? params.nLanesHalfLife : (30 * 60);
-    if (!aux && params.nSoloClimbHalfLife > 0 && timediff < laneSpacing) {
+    if (!aux && params.nSoloClimbHalfLife > 0 && timediff < laneSpacing && (pindexLast->nHeight + 1) < params.nV82612ForkHeight) {
         halflife = params.nSoloClimbHalfLife;
     }
 

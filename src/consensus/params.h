@@ -145,6 +145,9 @@ struct Params {
     int64_t nSoloClimbHalfLife{7 * 60 + 30};
     int64_t nStallGuardDelay{60 * 60};
     int64_t nStallGuardStep{15 * 60};
+    /** Scheduled v8.26.12 consensus hard-fork height (F-01, F-02, F-04, ECON-01). */
+    int nV82612ForkHeight{std::numeric_limits<int>::max()};
+    int64_t nMaxFutureBlockTimePostV82612{5 * 60}; // 300s (< nStallGuardDelay = 3600s)
     bool IsLanesActive(int height) const { return height >= nLanesHeight; }
     /** Unconditional hard pre-split checkpoint for wipe-out protection (height=0 or null hash = unset/TBD) */
     int nSplitCheckpointHeight{0};

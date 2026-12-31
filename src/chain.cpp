@@ -316,7 +316,7 @@ arith_uint256 GetBlockProof(const CBlockIndex& block)
         // more chainwork than one block at its algo's solo-lane floor difficulty, so a high-difficulty
         // merge-mined block built on an older tip cannot wipe out a run of solo blocks.
         const uint32_t capBits = GetSoloLaneCapBits(params, nHeight, blockAlgo);
-        if (capBits != 0 && block.IsAuxpow()) {
+        if (capBits != 0 && block.IsAuxpow() && nHeight < params.nV82612ForkHeight) {
             arith_uint256 bnCapTarget;
             bool fNeg{false}, fOvf{false};
             bnCapTarget.SetCompact(capBits, &fNeg, &fOvf);
@@ -355,7 +355,9 @@ arith_uint256 GetBlockProof(const CBlockIndex& block)
             // Instead of multiplying them all together and then taking the
             // nth root at the end, take the roots individually then multiply so
             // that all intermediate values fit in 256-bit integers.
-            bnAvgTarget *= bnTarget.ApproxNthRoot(NUM_ALGOS);
+            int nActiveAlgos = 0;
+            for (int a = 0; a < NUM_ALGOS_IMPL; ++a) if (IsAlgoActive(block.pprev, params, a)) ++nActiveAlgos;
+            bnAvgTarget *= bnTarget.ApproxNthRoot((nHeight >= params.nV82612ForkHeight && nActiveAlgos > 0) ? nActiveAlgos : NUM_ALGOS);
         }
         arith_uint256 bnRes = (~bnAvgTarget / (bnAvgTarget + 1)) + 1;
         // scale
