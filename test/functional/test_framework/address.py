@@ -32,10 +32,10 @@ from test_framework.segwit_addr import (
 )
 
 
-ADDRESS_BCRT1_UNSPENDABLE = 'dgbrt1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqn5txr0'
-ADDRESS_BCRT1_UNSPENDABLE_DESCRIPTOR = 'addr(dgbrt1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqn5txr0)#s2wufnt8'  # DigiByte checksum
+ADDRESS_BCRT1_UNSPENDABLE = 'r1x01qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkcrzjq'
+ADDRESS_BCRT1_UNSPENDABLE_DESCRIPTOR = 'addr(r1x01qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkcrzjq)#83cp0vva'  # DigiByte checksum
 # Coins sent to this address can be spent with a witness stack of just OP_TRUE
-ADDRESS_BCRT1_P2WSH_OP_TRUE = 'dgbrt1qft5p2uhsdcdc3l2ua4ap5qqfg4pjaqlp250x7us7a8qqhrxrxfsqjt28qf'
+ADDRESS_BCRT1_P2WSH_OP_TRUE = 'r1x01qft5p2uhsdcdc3l2ua4ap5qqfg4pjaqlp250x7us7a8qqhrxrxfsqh8zr3x'
 
 
 class AddressType(enum.Enum):
@@ -58,7 +58,7 @@ def create_deterministic_address_bcrt1_p2tr_op_true():  # DigiByte: Uses dgbrt1 
     internal_key = (1).to_bytes(32, 'big')
     address = output_key_to_p2tr(taproot_construct(internal_key, [(None, CScript([OP_TRUE]))]).output_pubkey)
     # DigiByte: Address should now be dgbrt1 directly
-    assert address.startswith('dgbrt1')
+    assert address.startswith('r1x01')
     return (address, internal_key)
 
 
@@ -108,12 +108,12 @@ def base58_to_byte(s):
 
 def keyhash_to_p2pkh(hash, main=False):
     assert len(hash) == 20
-    version = 30 if main else 126  # DigiByte mainnet P2PKH is 30, testnet is 126
+    version = 75 if main else 65  # DigiByte mainnet P2PKH is 30, testnet is 126
     return byte_to_base58(hash, version)
 
 def scripthash_to_p2sh(hash, main=False):
     assert len(hash) == 20
-    version = 63 if main else 140  # DigiByte mainnet P2SH is 63, testnet is 140
+    version = 70 if main else 73  # DigiByte mainnet P2SH is 63, testnet is 140
     return byte_to_base58(hash, version)
 
 def key_to_p2pkh(key, main=False):
@@ -135,7 +135,7 @@ def program_to_witness(version, program, main=False):
     assert 0 <= version <= 16
     assert 2 <= len(program) <= 40
     assert version > 0 or len(program) in [20, 32]
-    return encode_segwit_address("dgb" if main else "dgbrt", version, program)  # DigiByte prefixes
+    return encode_segwit_address("1x0" if main else "r1x0", version, program)  # DigiByte prefixes
 
 def script_to_p2wsh(script, main=False):
     script = check_script(script)
@@ -172,7 +172,7 @@ def check_script(script):
 def bech32_to_bytes(address):
     hrp = address.split('1')[0]
     # DigiByte: Updated to use DigiByte HRPs
-    if hrp not in ['dgb', 'dgbt', 'dgbrt']:
+    if hrp not in ['1x0', 't1x0', 'r1x0', 'dgb', 'dgbt', 'dgbrt']:
         return (None, None)
     version, payload = decode_segwit_address(hrp, address)
     if version is None:

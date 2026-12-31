@@ -127,16 +127,16 @@ def encode_segwit_address(hrp, witver, witprog):
 class TestFrameworkScript(unittest.TestCase):
     def test_segwit_encode_decode(self):
         def test_python_bech32(addr):
-            hrp = addr[:5]  # DigiByte: dgbrt is 5 chars
-            self.assertEqual(hrp, "dgbrt")
+            hrp = addr[:4]  # 1x0: r1x0 is 4 chars
+            self.assertEqual(hrp, "r1x0")
             (witver, witprog) = decode_segwit_address(hrp, addr)
             self.assertEqual(encode_segwit_address(hrp, witver, witprog), addr)
 
         # P2WPKH - DigiByte regtest
-        test_python_bech32('dgbrt1qttmmtetf2drwyu3k4z604eq7namkdlzznfwn0q')
+        test_python_bech32('r1x01qttm0teff2drcjfu23z6n9aywnhmx6mus92jafl')
         # P2WSH - DigiByte regtest (unspendable)
-        test_python_bech32('dgbrt1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqn5txr0')
+        test_python_bech32('r1x01qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkcrzjq')
         # P2WSH - DigiByte regtest (OP_TRUE)
-        test_python_bech32('dgbrt1qft5p2uhsdcdc3l2ua4ap5qqfg4pjaqlp250x7us7a8qqhrxrxfsqjt28qf')
+        test_python_bech32('r1x01qft5p2uhsdcdc3l2ua4ap5qqfg4pjaqlp250x7us7a8qqhrxrxfsqh8zr3x')
         # P2TR - DigiByte regtest
-        test_python_bech32('dgbrt1p9y6j4dlhz5wu05lwkqd649xfr0wwvlemvcsx9hfng4ku28xzvcls0kmm6w')
+        test_python_bech32('r1x01p9y6j4dlhz5wu05lwwkdqd2vey0wwmrrkvcv7xxfjw43eh8sdxvcq3u0gu7')

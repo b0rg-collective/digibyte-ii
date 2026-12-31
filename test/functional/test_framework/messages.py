@@ -36,7 +36,14 @@ from .blockversion import (
     VERSIONBITS_LAST_OLD_BLOCK_VERSION,
 )
 
-import digibyte_scrypt
+try:
+    import digibyte_scrypt
+except ImportError:
+    class _StdlibScrypt:
+        @staticmethod
+        def calcPoW(h):
+            return hashlib.scrypt(h, salt=h, n=1024, r=1, p=1, dklen=32)
+    digibyte_scrypt = _StdlibScrypt()
 
 BLOCK_VERSION_ALGO    = (15 << 8)
 BLOCK_VERSION_SCRYPT  = (0 << 8)

@@ -77,7 +77,7 @@ class TestNode():
         self.index = i
         self.p2p_conn_index = 1
         self.datadir_path = datadir_path
-        self.digibyteconf = self.datadir_path / "digibyte.conf"
+        self.digibyteconf = self.datadir_path / "1x0.conf"
         self.stdout_dir = self.datadir_path / "stdout"
         self.stderr_dir = self.datadir_path / "stderr"
         self.chain = chain
@@ -148,18 +148,18 @@ class TestNode():
     AddressKeyPair = collections.namedtuple('AddressKeyPair', ['address', 'key'])
     PRIV_KEYS = [
             # DigiByte regtest address, privkey (from v8.22.2 reference)
-            AddressKeyPair('swzkfmbaZb4KARFXeNvtECxhggYJnho4ud', 'ebJ1XYGDYWLtzRvUkXXoVFCcfsgfH5SDyT1ahyJQaseF7eN4RB2s'),
-            AddressKeyPair('smr6v5Zfys8DMCbWXGtzmsJn2WgyqbxFvb', 'egy4VKXfsrHAy4NB2YDnfBE7cfwuR7puyMoCZbqhXcoSL3bsrhf4'),
-            AddressKeyPair('sjoR4T9LXTdx6352sJiNTMZW4hM99AALwM', 'ebzhSCHYjnFfotoEfc1dRT9jwRvvMAYBJXndyQ8E33o6LEvKKAJH'),
-            AddressKeyPair('svDv5zBt7k5fGKLFZNX8HYs96zf2Qa4rT7', 'efSNnvBkevzVZ7DY3yeNRqH9kjpHBwaJHJp9d9oHQ1apk4zXe9kb'),
-            AddressKeyPair('sw6fu7YJV3pVxnDrf3PwmQj6xV2KRfewt3', 'efoQEaM6i1MbPyVoYWaG1aRBdT8n26h5BQHy8JXfkw58JYKzKgaM'),
-            AddressKeyPair('siu4mrtJ1s3PRpnPfUGfWUzGLH8Ha8jPSB', 'eeJV8QWm7pbQhqBTQJ45in3b9KPpLjkCJLXWatBcJtWZvXvUzzbr'),
-            AddressKeyPair('sojDzyNvpZu5FHZrcirbvJgkDbeDakJXbA', 'eieY3v9rthahVvmHuGwkK5JFa79ZFmPJvKvKZvv5jLUGFahBkjZG'),
-            AddressKeyPair('sngmoogLVKzgjtBUAfd5xk4Pv2iUWLaJJh', 'eir2ZUgmUm7R2374dUy2xsmFh6qbxFusmHNnHN8xVL9t6SzACLkC'),
-            AddressKeyPair('t4Lmd1a1uiBfaJj7BqH8BcpGMZ3fTBHN52', 'edGutstbXmSjCNGAUVdmMJyLNdFuUjPJdRvqXr68u1uPiUXkb1W2'),
-            AddressKeyPair('sxmyVSnZgxVnS1tfVrBp2swg9ABb5uooyq', 'eiBf98cYKcTchU219z3JwoBod1raipyYc7ceRrCQDBpeQzCfQX7g'),
-            AddressKeyPair('t6tULMwojEsj1szf725TEUuPRWZ5rVJnUD', 'ehLo5wRN6N7QW4yza6U5P6YJSfgmRWuxNCGDG48Dp2gN4Bx71QKq'),
-            AddressKeyPair('snKJKqCfqSxuGMHH7FBMxP5xQRASiLdyEi', 'ec3GmNWcQaXrbJhxhhyyNAhVUCFNcCzJt8RtVzhmm2VyJCJPa8qg'),
+            AddressKeyPair('TXfuhyxdJpzJU51vsakGHFgv9mbHqCNSPk', 'cQ2YAXeMYUoaK4fTQp1MMvrDmcNWUajD1aXuVeRJuDtWXkNjAMAM'),
+            AddressKeyPair('TXN1mdndBgS1k6Q8garDfzUthiyt4nUD2L', 'cTJGDMMH2nctCqaBbTKZs8cZ1cfuF8HxXyRec6axJHsng2FqEG3Y'),
+            AddressKeyPair('TVDffjcJ5hkYAvYRJ1TDwhHk8SFTbRkSBp', 'cTuCWxtezszFfrRuuJyyvHDirqAbresvK3erMKVu9zKBN6KuPEmi'),
+            AddressKeyPair('TNjLX5rtAz7p53REchTtpk5A87FfbaZCAv', 'cTEauKe7qgwYVWb4gCkpbZtwkTCXPnHLSVBePk6WF655Y1M1T16Q'),
+            AddressKeyPair('TWU1QtjF7omcn3HGc32FzpVgVeZZ7A8t8A', 'cUo9rQJ5QF5vRhqWftm2sgekygDbp5SP9MEdMYhhWsXMeD6QNEpe'),
+            AddressKeyPair('THx9PcEzBEoSNHVgsp4SnyMkAHiN6JBL79', 'cRUqcjxn3HB1DY5WNfHYgU4kQQejzYxCVeBL2zH139k2M4e1dEiD'),
+            AddressKeyPair('TQ3jYRr4N935q2NqvFc4c5NjC7tVCSqWib', 'cTXa86zmgcSDn4uvvDww2Su82BiLD96HNnrZnYmDCaeQgKvvFvux'),
+            AddressKeyPair('TTyQ1togDE7HQDMAWRydfiq93DJCvBnwg6', 'cP8xajdqs5rpBcPE2PruVwkgRF9Ua4SUpjUvrvk5aKQFGVuGn8Va'),
+            AddressKeyPair('TGephaigbMgMBwvaWfKHdDn2s1NAPgYwjY', 'cVvRAhdh25mq2wpMsLrBZeYzkmQbzcmgWfPgRMyY47ZbtYLgt6aM'),
+            AddressKeyPair('TEEztVyjCeeGZk4mcBCfS7wgu8P9avpybB', 'cUhAzZk5CkYeLRDSVmYeXLFMoiLSRfVvqUL3t5CpmHw8PXTn86u7'),
+            AddressKeyPair('TVYUAmYbtuPjUdugqNET97qSrqhdxL5i3c', 'cPMcdGt3HPU6PavoPLsEGZAVjbSvMKvcYWVoH46KduWBHkxcvpvD'),
+            AddressKeyPair('TDEfp6HnWBEmdyvAzcP8ZEeuvioyM2qDCS', 'cRkVobdaeEuizgsgUFYNQCZJ588PfmbJGZrJQkvcnzV1JTsY7pcv'),
     ]
 
     def get_deterministic_priv_key(self):
