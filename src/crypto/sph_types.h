@@ -1121,7 +1121,7 @@ typedef long long sph_s64;
 #endif
 
 #if defined SPH_DETECT_UNALIGNED && !defined SPH_UNALIGNED
-#define SPH_UNALIGNED         SPH_DETECT_UNALIGNED
+#define SPH_UNALIGNED         0
 #endif
 #if defined SPH_DETECT_UPTR && !defined SPH_UPTR
 #define SPH_UPTR              SPH_DETECT_UPTR

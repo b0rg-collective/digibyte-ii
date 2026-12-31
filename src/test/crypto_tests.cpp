@@ -9,6 +9,7 @@
 #include <crypto/hkdf_sha256_32.h>
 #include <crypto/hmac_sha256.h>
 #include <crypto/scrypt.h>
+#include <crypto/hashqubit.h>
 #include <crypto/hmac_sha512.h>
 #include <crypto/poly1305.h>
 #include <crypto/ripemd160.h>
@@ -1338,6 +1339,16 @@ BOOST_AUTO_TEST_CASE(scrypt_pbkdf2_no_null_memcpy_ub)
     scrypt_1024_1_1_256(input, output);
     BOOST_CHECK_NE(HexStr(Span<const unsigned char>(reinterpret_cast<const unsigned char*>(output), 32)),
                    std::string(64, '0'));
+}
+
+BOOST_AUTO_TEST_CASE(qubit_hash_no_ub)
+{
+    // Regression test for UBSan findings in HashQubit:
+    // 1. sph_types.h misaligned sph_u32 store in shavite_big_close
+    // 2. simd.cpp negative signed left-shift in FFT16
+    std::vector<unsigned char> header(80, 0x5a);
+    uint256 h = HashQubit(header.begin(), header.end());
+    BOOST_CHECK(!h.IsNull());
 }
 
 BOOST_AUTO_TEST_SUITE_END()
