@@ -405,7 +405,10 @@ static unsigned int GetNextWorkRequiredLanes(const CBlockIndex* pindexLast, cons
     const int64_t laneSpacing = 2 * algoSpacing; // 120s per lane => 60s per algo => 30s combined across 4 lanes
     int64_t timediff = pindexLast->GetBlockTime() - pindex->pprev->GetBlockTime();
     const int64_t limit = 365LL * 24 * 60 * 60;
-    if (timediff < -limit) timediff = -limit;
+    // Prevent legal backward timestamps (MTP+1 after a +2h block) from producing
+    // huge negative timediffs that spike solo-lane difficulty by 2^16x-2^32x.
+    // NOTE: Gate behind scheduled v8.26.12 hard-fork activation height before mainnet deployment.
+    if (timediff < 0) timediff = 0;
     if (timediff > limit) timediff = limit;
 
     int64_t halflife = (params.nLanesHalfLife > 0) ? params.nLanesHalfLife : (30 * 60);
