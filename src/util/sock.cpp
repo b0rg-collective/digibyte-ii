@@ -230,7 +230,9 @@ bool Sock::WaitMany(std::chrono::milliseconds timeout, EventsPerSock& events_per
         if (events.requested & SEND) {
             FD_SET(s, &send);
         }
-        FD_SET(s, &err);
+        if (events.requested & RECV) {
+            FD_SET(s, &err);
+        }
         socket_max = std::max(socket_max, s);
     }
 
