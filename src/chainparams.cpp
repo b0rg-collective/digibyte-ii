@@ -39,8 +39,14 @@ void ReadSigNetArgs(const ArgsManager& args, CChainParams::SigNetOptions& option
     }
 }
 
-static void ReadSplitOverrideArgs(const ArgsManager& args, std::optional<int>& split_height, std::optional<std::pair<int, uint256>>& split_checkpoint, std::optional<std::pair<int, uint32_t>>& test_nbits, std::optional<uint32_t>& test_aux_nbits, std::optional<uint32_t>& test_scrypt_nbits, std::optional<uint32_t>& test_scrypt_aux_nbits)
+static void ReadSplitOverrideArgs(const ArgsManager& args, std::optional<int>& split_height, std::optional<int>& v82612_height, std::optional<std::pair<int, uint256>>& split_checkpoint, std::optional<std::pair<int, uint32_t>>& test_nbits, std::optional<uint32_t>& test_aux_nbits, std::optional<uint32_t>& test_scrypt_nbits, std::optional<uint32_t>& test_scrypt_aux_nbits)
 {
+    if (auto h = args.GetIntArg("-1x0v82612height")) {
+        if (*h < 0 || *h >= std::numeric_limits<int>::max()) {
+            throw std::runtime_error(strprintf("Invalid -1x0v82612height value (%d).", *h));
+        }
+        v82612_height = static_cast<int>(*h);
+    }
     if (auto h = args.GetIntArg("-1x0splitheight")) {
         if (*h < 0 || *h >= std::numeric_limits<int>::max()) {
             throw std::runtime_error(strprintf("Invalid -1x0splitheight value (%d).", *h));
@@ -105,14 +111,14 @@ static void ReadSplitOverrideArgs(const ArgsManager& args, std::optional<int>& s
 
 void ReadTestNetArgs(const ArgsManager& args, CChainParams::TestNetOptions& options)
 {
-    ReadSplitOverrideArgs(args, options.split_height, options.split_checkpoint, options.test_nbits, options.test_aux_nbits, options.test_scrypt_nbits, options.test_scrypt_aux_nbits);
+    ReadSplitOverrideArgs(args, options.split_height, options.v82612_height, options.split_checkpoint, options.test_nbits, options.test_aux_nbits, options.test_scrypt_nbits, options.test_scrypt_aux_nbits);
 }
 
 void ReadRegTestArgs(const ArgsManager& args, CChainParams::RegTestOptions& options)
 {
     if (auto value = args.GetBoolArg("-fastprune")) options.fastprune = *value;
     if (auto value = args.GetBoolArg("-easypow")) options.easy_pow = *value;
-    ReadSplitOverrideArgs(args, options.split_height, options.split_checkpoint, options.test_nbits, options.test_aux_nbits, options.test_scrypt_nbits, options.test_scrypt_aux_nbits);
+    ReadSplitOverrideArgs(args, options.split_height, options.v82612_height, options.split_checkpoint, options.test_nbits, options.test_aux_nbits, options.test_scrypt_nbits, options.test_scrypt_aux_nbits);
 
     for (const std::string& arg : args.GetArgs("-testactivationheight")) {
         const auto found{arg.find('@')};
@@ -181,7 +187,7 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
 {
     switch (chain) {
     case ChainType::MAIN:
-        if (args.IsArgSet("-1x0splitheight") || args.IsArgSet("-1x0splitcheckpoint") || args.IsArgSet("-1x0testnbits") || args.IsArgSet("-1x0testauxnbits") || args.IsArgSet("-1x0testscryptnbits") || args.IsArgSet("-1x0testscryptauxnbits")) {
+        if (args.IsArgSet("-1x0splitheight") || args.IsArgSet("-1x0v82612height") || args.IsArgSet("-1x0splitcheckpoint") || args.IsArgSet("-1x0testnbits") || args.IsArgSet("-1x0testauxnbits") || args.IsArgSet("-1x0testscryptnbits") || args.IsArgSet("-1x0testscryptauxnbits")) {
             throw std::runtime_error("-1x0splitheight, -1x0splitcheckpoint, and -1x0test*nbits are only allowed on regtest/testnet.");
         }
         return CChainParams::Main();

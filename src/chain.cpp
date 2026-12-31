@@ -330,6 +330,13 @@ arith_uint256 GetBlockProof(const CBlockIndex& block)
     } else {
         // Compute the geometric mean across all active algos
         arith_uint256 bnAvgTarget(1);
+        int nActiveAlgos = 0;
+        if (nHeight >= params.nV82612ForkHeight) {
+            for (int a = 0; a < NUM_ALGOS_IMPL; ++a) {
+                if (IsAlgoActive(block.pprev, params, a)) ++nActiveAlgos;
+            }
+        }
+        const int nRootAlgos = (nHeight >= params.nV82612ForkHeight && nActiveAlgos > 0) ? nActiveAlgos : NUM_ALGOS;
 
         for (int i = 0; i < NUM_ALGOS_IMPL; i++) {
             if (!IsAlgoActive(block.pprev, params, i))
@@ -344,7 +351,7 @@ arith_uint256 GetBlockProof(const CBlockIndex& block)
             // Shears 2 Lanes (CLC2 32.0.1 cap fix for DigiByte V4 geometric-mean work):
             // prevent a high-difficulty merge-mined block from inflating geometric-mean work.
             const uint32_t capBits = GetSoloLaneCapBits(params, nHeight, i);
-            if (capBits != 0 && header.IsAuxpow()) {
+            if (capBits != 0 && header.IsAuxpow() && nHeight < params.nV82612ForkHeight) {
                 arith_uint256 bnCapTarget;
                 bool fNeg{false}, fOvf{false};
                 bnCapTarget.SetCompact(capBits, &fNeg, &fOvf);
@@ -355,9 +362,7 @@ arith_uint256 GetBlockProof(const CBlockIndex& block)
             // Instead of multiplying them all together and then taking the
             // nth root at the end, take the roots individually then multiply so
             // that all intermediate values fit in 256-bit integers.
-            int nActiveAlgos = 0;
-            for (int a = 0; a < NUM_ALGOS_IMPL; ++a) if (IsAlgoActive(block.pprev, params, a)) ++nActiveAlgos;
-            bnAvgTarget *= bnTarget.ApproxNthRoot((nHeight >= params.nV82612ForkHeight && nActiveAlgos > 0) ? nActiveAlgos : NUM_ALGOS);
+            bnAvgTarget *= bnTarget.ApproxNthRoot(nRootAlgos);
         }
         arith_uint256 bnRes = (~bnAvgTarget / (bnAvgTarget + 1)) + 1;
         // scale

@@ -154,6 +154,7 @@ public:
      */
     struct TestNetOptions {
         std::optional<int> split_height{};
+        std::optional<int> v82612_height{};
         std::optional<std::pair<int, uint256>> split_checkpoint{};
         std::optional<std::pair<int, uint32_t>> test_nbits{};
         std::optional<uint32_t> test_aux_nbits{};
@@ -167,6 +168,7 @@ public:
         bool fastprune{false};
         std::optional<bool> easy_pow{};
         std::optional<int> split_height{};
+        std::optional<int> v82612_height{};
         std::optional<std::pair<int, uint256>> split_checkpoint{};
         std::optional<std::pair<int, uint32_t>> test_nbits{};
         std::optional<uint32_t> test_aux_nbits{};
