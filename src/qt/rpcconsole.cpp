@@ -886,12 +886,12 @@ void RPCConsole::clear(bool keep_prompt)
     ui->messagesWidget->document()->setDefaultStyleSheet(
         QString(
                 "table { }"
-                "td.time { color: #808080; font-size: %2; padding-top: 3px; } "
-                "td.message { font-family: %1; font-size: %2; white-space:pre-wrap; } "
-                "td.cmd-request { color: #006060; } "
-                "td.cmd-error { color: red; } "
-                ".secwarning { color: red; }"
-                "b { color: #006060; } "
+                "td.time { color: #8fbf9f; font-size: %2; padding-top: 3px; } "
+                "td.message { font-family: %1; font-size: %2; white-space:pre-wrap; color: #e6ffe9; } "
+                "td.cmd-request { color: #5dff7a; } "
+                "td.cmd-error { color: #ff8a80; } "
+                ".secwarning { color: #ffd27a; }"
+                "b { color: #5dff7a; } "
             ).arg(fixedFontInfo.family(), QString("%1pt").arg(consoleFontSize))
         );
 

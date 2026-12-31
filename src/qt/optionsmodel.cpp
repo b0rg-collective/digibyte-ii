@@ -224,8 +224,8 @@ bool OptionsModel::Init(bilingual_str& error)
     m_mask_values = settings.value("mask_values", false).toBool();
 
     // Initialize theme setting with default if not present
-    if (!settings.contains("theme")) {
-        settings.setValue("theme", "light");
+    if (!settings.contains("theme") || settings.value("theme").toString() == "light") {
+        settings.setValue("theme", "dark");
     }
 
     return true;
@@ -456,7 +456,7 @@ QVariant OptionsModel::getOption(OptionID option, const std::string& suffix) con
     case MaskValues:
         return m_mask_values;
     case Theme:
-        return settings.value("theme", "light");
+        return settings.value("theme", "dark");
     default:
         return QVariant();
     }

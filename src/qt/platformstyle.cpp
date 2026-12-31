@@ -23,7 +23,7 @@ static const struct {
     {"other", true, true, false}
 };
 
-QColor DigiByteBlue(43, 100, 197);
+QColor DigiByteBlue(93, 255, 122); // B0RGAXE accent #5dff7a
 
 namespace {
 /* Local functions for colorizing single-color images */
@@ -83,16 +83,8 @@ QColor PlatformStyle::TextColor() const
 
 QColor PlatformStyle::SingleColor() const
 {
-    if (colorizeIcons) {
-        const QColor colorHighlightBg(QApplication::palette().color(QPalette::Highlight));
-        const QColor colorHighlightFg(DigiByteBlue);
-        const QColor colorText(QApplication::palette().color(QPalette::WindowText));
-        const int colorTextLightness = colorText.lightness();
-        if (abs(colorHighlightBg.lightness() - colorTextLightness) < abs(colorHighlightFg.lightness() - colorTextLightness)) {
-            return colorHighlightBg;
-        }
-        return colorHighlightFg;
-    }
+    // Always recolor monochrome icons to the B0RGAXE accent so a blue system
+    // highlight color cannot leak back into the wallet.
     return DigiByteBlue;
 }
 

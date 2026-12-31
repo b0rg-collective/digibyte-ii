@@ -22,14 +22,21 @@
 
 #include <QApplication>
 #include <QCloseEvent>
+#include <QLinearGradient>
 #include <QPainter>
-#include <QRadialGradient>
+#include <QPen>
 #include <QScreen>
 
 
 SplashScreen::SplashScreen(const NetworkStyle* networkStyle)
     : QWidget(), curAlignment(0)
 {
+    // The application stylesheet paints every QWidget. This screen draws its own
+    // pixmap, so keep the style engine from covering that paint with a flat fill.
+    setObjectName(QStringLiteral("SplashScreen"));
+    setAttribute(Qt::WA_StyledBackground, false);
+    setAutoFillBackground(false);
+
     // set reference point, paddings
     int paddingRight            = 50;
     int paddingTop              = 50;
@@ -56,16 +63,20 @@ SplashScreen::SplashScreen(const NetworkStyle* networkStyle)
     pixmap.setDevicePixelRatio(devicePixelRatio);
 
     QPainter pixPaint(&pixmap);
-    pixPaint.setPen(QColor(100,100,100));
+    pixPaint.setPen(QColor(93, 255, 122));
 
-    // draw a slightly radial gradient
-    QRadialGradient gradient(QPoint(0,0), splashSize.width()/devicePixelRatio);
-    gradient.setColorAt(0, Qt::white);
-    gradient.setColorAt(1, QColor(247,247,247));
+    // B0RGAXE header gradient
+    QLinearGradient gradient(QPoint(0, 0), QPoint(splashSize.width() / devicePixelRatio, 0));
+    gradient.setColorAt(0, QColor(11, 42, 16));
+    gradient.setColorAt(0.7, QColor(5, 10, 5));
+    gradient.setColorAt(1, QColor(3, 6, 3));
     QRect rGradient(QPoint(0,0), splashSize);
     pixPaint.fillRect(rGradient, gradient);
+    pixPaint.setPen(QPen(QColor(93, 255, 122), 2));
+    pixPaint.drawLine(0, splashSize.height() / devicePixelRatio - 2, splashSize.width() / devicePixelRatio, splashSize.height() / devicePixelRatio - 2);
+    pixPaint.setPen(QColor(230, 255, 233));
 
-    // draw the DGB2 logo, expected size of PNG: 1024x1024.
+    // draw the 1x0 logo, expected size of PNG: 1024x1024.
     // The B0RG logo fills the whole image, so draw it fully visible on the left
     // side of the splash, clear of the title, version and copyright text on the
     // right (that text starts at x = 254).
@@ -181,7 +192,7 @@ static void InitMessage(SplashScreen *splash, const std::string &message)
         Qt::QueuedConnection,
         Q_ARG(QString, QString::fromStdString(message)),
         Q_ARG(int, Qt::AlignBottom|Qt::AlignHCenter),
-        Q_ARG(QColor, QColor(55,55,55)));
+        Q_ARG(QColor, QColor(143, 191, 159)));
     assert(invoked);
 }
 
@@ -234,11 +245,16 @@ void SplashScreen::showMessage(const QString &message, int alignment, const QCol
 
 void SplashScreen::paintEvent(QPaintEvent *event)
 {
+    // Stylesheets mark matching widgets as style-painted. Clear that here so the
+    // splash pixmap is what actually appears, even after the application theme loads.
+    setAttribute(Qt::WA_StyledBackground, false);
+    setAutoFillBackground(false);
     QPainter painter(this);
     painter.drawPixmap(0, 0, pixmap);
     QRect r = rect().adjusted(5, 5, -5, -5);
     painter.setPen(curColor);
     painter.drawText(r, curAlignment, curMessage);
+    Q_UNUSED(event);
 }
 
 void SplashScreen::closeEvent(QCloseEvent *event)

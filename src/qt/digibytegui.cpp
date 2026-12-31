@@ -48,8 +48,10 @@
 #include <QCursor>
 #include <QDateTime>
 #include <QDragEnterEvent>
+#include <QIcon>
 #include <QInputDialog>
 #include <QKeySequence>
+#include <QLabel>
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
@@ -198,7 +200,7 @@ DigiByteGUI::DigiByteGUI(interfaces::Node& node, const PlatformStyle *_platformS
     QString curStyle = QApplication::style()->metaObject()->className();
     if(curStyle == "QWindowsStyle" || curStyle == "QWindowsXPStyle")
     {
-        progressBar->setStyleSheet("QProgressBar { background-color: #e8e8e8; border: 1px solid grey; border-radius: 7px; padding: 1px; text-align: center; } QProgressBar::chunk { background: QLinearGradient(x1: 0, y1: 0, x2: 1, y2: 0, stop: 0 #FF8000, stop: 1 orange); border-radius: 7px; margin: 0px; }");
+        progressBar->setStyleSheet("QProgressBar { background-color: #080f08; border: 1px solid #1c3a1f; border-radius: 7px; padding: 1px; text-align: center; color: #e6ffe9; } QProgressBar::chunk { background: #14803a; border-radius: 7px; margin: 0px; }");
     }
 
     statusBar()->addWidget(progressBarLabel);
@@ -265,7 +267,7 @@ void DigiByteGUI::createActions()
     tabGroup->addAction(sendCoinsAction);
 
     receiveCoinsAction = new QAction(platformStyle->SingleColorIcon(":/icons/receiving_addresses"), tr("&Receive"), this);
-    receiveCoinsAction->setStatusTip(tr("Request payments (generates QR codes and digibyte: URIs)"));
+    receiveCoinsAction->setStatusTip(tr("Request payments (generates QR codes and payment URIs)"));
     receiveCoinsAction->setToolTip(receiveCoinsAction->statusTip());
     receiveCoinsAction->setCheckable(true);
     receiveCoinsAction->setShortcut(QKeySequence(QStringLiteral("Alt+3")));
@@ -321,9 +323,9 @@ void DigiByteGUI::createActions()
     verifyMessageAction = new QAction(tr("&Verify message…"), this);
     verifyMessageAction->setStatusTip(tr("Verify messages to ensure they were signed with specified One of None addresses"));
     m_load_psbt_action = new QAction(tr("&Load PSBT from file…"), this);
-    m_load_psbt_action->setStatusTip(tr("Load Partially Signed DigiByte Transaction"));
+    m_load_psbt_action->setStatusTip(tr("Load Partially Signed One of None Transaction"));
     m_load_psbt_clipboard_action = new QAction(tr("Load PSBT from &clipboard…"), this);
-    m_load_psbt_clipboard_action->setStatusTip(tr("Load Partially Signed DigiByte Transaction from clipboard"));
+    m_load_psbt_clipboard_action->setStatusTip(tr("Load Partially Signed One of None Transaction from clipboard"));
 
     openRPCConsoleAction = new QAction(tr("Node window"), this);
     openRPCConsoleAction->setStatusTip(tr("Open node debugging and diagnostic console"));
@@ -337,7 +339,7 @@ void DigiByteGUI::createActions()
     usedReceivingAddressesAction->setStatusTip(tr("Show the list of used receiving addresses and labels"));
 
     openAction = new QAction(tr("Open &URI…"), this);
-    openAction->setStatusTip(tr("Open a digibyte: URI"));
+    openAction->setStatusTip(tr("Open a payment URI"));
 
     m_open_wallet_action = new QAction(tr("Open Wallet"), this);
     m_open_wallet_action->setEnabled(false);
@@ -366,7 +368,7 @@ void DigiByteGUI::createActions()
 
     showHelpMessageAction = new QAction(tr("&Command-line options"), this);
     showHelpMessageAction->setMenuRole(QAction::NoRole);
-    showHelpMessageAction->setStatusTip(tr("Show the %1 help message to get a list with possible DigiByte command-line options").arg(PACKAGE_NAME));
+    showHelpMessageAction->setStatusTip(tr("Show the %1 help message to get a list with possible One of None command-line options").arg(PACKAGE_NAME));
 
     m_mask_values_action = new QAction(tr("&Mask values"), this);
     m_mask_values_action->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_M));
@@ -576,6 +578,16 @@ void DigiByteGUI::createToolBars()
         toolbar->setMovable(false);
         toolbar->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         toolbar->setMinimumHeight(40);
+
+        QLabel* brandLogo = new QLabel();
+        brandLogo->setObjectName("brandLogo");
+        brandLogo->setPixmap(QIcon(QStringLiteral(":/icons/digibyte")).pixmap(28, 28));
+        toolbar->addWidget(brandLogo);
+
+        QLabel* brandName = new QLabel(tr("One of None"));
+        brandName->setObjectName("brandName");
+        toolbar->addWidget(brandName);
+
         toolbar->addAction(overviewAction);
         toolbar->addAction(sendCoinsAction);
         toolbar->addAction(receiveCoinsAction);
@@ -590,13 +602,13 @@ void DigiByteGUI::createToolBars()
         
         // Add Console button on the right
         QAction* consoleAction = new QAction(tr("Console"), this);
-        consoleAction->setStatusTip(tr("Open the DigiByte debug console"));
+        consoleAction->setStatusTip(tr("Open the One of None debug console"));
         connect(consoleAction, &QAction::triggered, [this]{ showDebugWindow(); });
         toolbar->addAction(consoleAction);
         
         // Add Settings button on the right
         QAction* settingsAction = new QAction(tr("Settings"), this);
-        settingsAction->setStatusTip(tr("Modify configuration options for DigiByte"));
+        settingsAction->setStatusTip(tr("Modify configuration options for One of None"));
         connect(settingsAction, &QAction::triggered, [this]{ optionsClicked(); });
         toolbar->addAction(settingsAction);
 
@@ -1021,7 +1033,7 @@ void DigiByteGUI::updateNetworkState()
 
     if (m_node.getNetworkActive()) {
         //: A substring of the tooltip.
-        tooltip = tr("%n active connection(s) to DigiByte network.", "", count);
+        tooltip = tr("%n active connection(s) to One of None network.", "", count);
     } else {
         //: A substring of the tooltip.
         tooltip = tr("Network activity disabled.");

@@ -17,9 +17,12 @@ static const struct {
     const int iconColorSaturationReduction;
 } network_styles[] = {
     {ChainType::MAIN, QAPP_APP_NAME_DEFAULT, 0, 0},
-    {ChainType::TESTNET, QAPP_APP_NAME_TESTNET, 70, 30},
-    {ChainType::SIGNET, QAPP_APP_NAME_SIGNET, 35, 15},
-    {ChainType::REGTEST, QAPP_APP_NAME_REGTEST, 160, 30},
+    // The app icon is already B0RGAXE green. The old hue shifts were chosen for
+    // the DigiByte blue logo and would rotate green into cyan, blue, or purple.
+    // Keep test-network icons in the green family and distinguish them by saturation.
+    {ChainType::TESTNET, QAPP_APP_NAME_TESTNET, 8, 25},
+    {ChainType::SIGNET, QAPP_APP_NAME_SIGNET, -6, 18},
+    {ChainType::REGTEST, QAPP_APP_NAME_REGTEST, 4, 40},
 };
 
 // titleAddText needs to be const char* for tr()

@@ -18,7 +18,8 @@
 // MinGW's static winpthreads initialize this pointer from a normal global
 // constructor. Some Qt static initializers read the clock before that, causing
 // a startup crash. Initialize it before the normal constructors run.
-extern "C" void (*_pthread_get_system_time_best_as_file_time)(LPFILETIME);
+// Define the pointer here so older winpthreads that do not export it still link.
+void (*_pthread_get_system_time_best_as_file_time)(LPFILETIME) = nullptr;
 __attribute__((constructor(101))) static void Dgb2EarlyWinpthreadInit()
 {
     HMODULE kernel = GetModuleHandleA("kernel32.dll");

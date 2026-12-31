@@ -57,10 +57,12 @@
 #include <QApplication>
 #include <QDebug>
 #include <QFile>
+#include <QColor>
 #include <QLatin1String>
 #include <QLibraryInfo>
 #include <QLocale>
 #include <QMessageBox>
+#include <QPalette>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QThread>
@@ -293,12 +295,16 @@ bool DigiByteApplication::createOptionsModel(bool resetSettings)
 
 void DigiByteApplication::applyTheme()
 {
-    if (!optionsModel) return;
-    
-    QString theme = optionsModel->getOption(OptionsModel::Theme).toString();
-    if (theme.isEmpty()) {
-        // Default to DGB2 Light theme if no theme is selected
-        theme = "light";
+    // Intro, early error boxes, and the splash run before OptionsModel exists.
+    // Apply the B0RGAXE stylesheet immediately so those surfaces are never left
+    // on the platform's default light or blue chrome.
+    QString theme = "dark";
+    if (optionsModel) {
+        theme = optionsModel->getOption(OptionsModel::Theme).toString();
+    }
+    if (theme.isEmpty() || theme == "light") {
+        // Default to the B0RGAXE theme. The old "light" key now loads the same green stylesheet.
+        theme = "dark";
     }
     
     // NOTE: CSS hot-loading functionality DISABLED for production
@@ -339,11 +345,20 @@ void DigiByteApplication::applyTheme()
     if (file.open(QFile::ReadOnly)) {
         QString styleSheet = QLatin1String(file.readAll());
         
-        // On macOS, we need to ensure the stylesheet is applied after the native style
-        #ifdef Q_OS_MACOS
-        // Force style refresh on macOS
+        // Fusion keeps native platform chrome from leaking leftover system blues.
         setStyle(QStyleFactory::create("Fusion"));
-        #endif
+        QPalette pal = palette();
+        pal.setColor(QPalette::Window, QColor(3, 6, 3));
+        pal.setColor(QPalette::WindowText, QColor(230, 255, 233));
+        pal.setColor(QPalette::Base, QColor(13, 9, 7));
+        pal.setColor(QPalette::Text, QColor(230, 255, 233));
+        pal.setColor(QPalette::Button, QColor(15, 27, 16));
+        pal.setColor(QPalette::ButtonText, QColor(230, 255, 233));
+        pal.setColor(QPalette::Highlight, QColor(18, 48, 26));
+        pal.setColor(QPalette::HighlightedText, QColor(93, 255, 122));
+        pal.setColor(QPalette::Link, QColor(93, 255, 122));
+        pal.setColor(QPalette::LinkVisited, QColor(143, 191, 159));
+        setPalette(pal);
         
         setStyleSheet(styleSheet);
         file.close();
@@ -362,11 +377,11 @@ void DigiByteApplication::loadExternalStyleSheet()
     if (file.open(QFile::ReadOnly)) {
         QString styleSheet = QLatin1String(file.readAll());
         
-        // On macOS, we need to ensure the stylesheet is applied after the native style
-        #ifdef Q_OS_MACOS
-        // Force style refresh on macOS
         setStyle(QStyleFactory::create("Fusion"));
-        #endif
+        QPalette pal = palette();
+        pal.setColor(QPalette::Highlight, QColor(18, 48, 26));
+        pal.setColor(QPalette::HighlightedText, QColor(93, 255, 122));
+        setPalette(pal);
         
         setStyleSheet(styleSheet);
         file.close();
@@ -653,6 +668,8 @@ int GuiMain(int argc, char* argv[])
 
     DigiByteApplication app;
     GUIUtil::LoadFont(QStringLiteral(":/fonts/monospace"));
+    // Theme the process before the data-dir chooser or any startup error dialog.
+    app.applyTheme();
 
     /// 2. Parse command-line options. We do this after qt in order to show an error if there are problems parsing these
     // Command-line options take precedence:

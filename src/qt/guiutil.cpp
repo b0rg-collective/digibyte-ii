@@ -512,22 +512,32 @@ fs::path static StartupShortcutPath()
 {
     ChainType chain = gArgs.GetChainType();
     if (chain == ChainType::MAIN)
-        return GetSpecialFolderPath(CSIDL_STARTUP) / "DigiByte.lnk";
+        return GetSpecialFolderPath(CSIDL_STARTUP) / "One of None.lnk";
     if (chain == ChainType::TESTNET) // Remove this special case when testnet CBaseChainParams::DataDir() is incremented to "testnet4"
+        return GetSpecialFolderPath(CSIDL_STARTUP) / "One of None (testnet).lnk";
+    return GetSpecialFolderPath(CSIDL_STARTUP) / fs::u8path(strprintf("One of None (%s).lnk", ChainTypeToString(chain)));
+}
+
+fs::path static LegacyStartupShortcutPath()
+{
+    ChainType chain = gArgs.GetChainType();
+    if (chain == ChainType::MAIN)
+        return GetSpecialFolderPath(CSIDL_STARTUP) / "DigiByte.lnk";
+    if (chain == ChainType::TESTNET)
         return GetSpecialFolderPath(CSIDL_STARTUP) / "DigiByte (testnet).lnk";
     return GetSpecialFolderPath(CSIDL_STARTUP) / fs::u8path(strprintf("DigiByte (%s).lnk", ChainTypeToString(chain)));
 }
 
 bool GetStartOnSystemStartup()
 {
-    // check for DigiByte*.lnk
-    return fs::exists(StartupShortcutPath());
+    return fs::exists(StartupShortcutPath()) || fs::exists(LegacyStartupShortcutPath());
 }
 
 bool SetStartOnSystemStartup(bool fAutoStart)
 {
     // If the shortcut exists already, remove it for updating
     fs::remove(StartupShortcutPath());
+    fs::remove(LegacyStartupShortcutPath());
 
     if (fAutoStart)
     {
@@ -641,9 +651,9 @@ bool SetStartOnSystemStartup(bool fAutoStart)
         optionFile << "[Desktop Entry]\n";
         optionFile << "Type=Application\n";
         if (chain == ChainType::MAIN)
-            optionFile << "Name=DigiByte\n";
+            optionFile << "Name=One of None\n";
         else
-            optionFile << strprintf("Name=DigiByte (%s)\n", ChainTypeToString(chain));
+            optionFile << strprintf("Name=One of None (%s)\n", ChainTypeToString(chain));
         optionFile << "Exec=" << pszExePath << strprintf(" -min -chain=%s\n", ChainTypeToString(chain));
         optionFile << "Terminal=false\n";
         optionFile << "Hidden=false\n";
