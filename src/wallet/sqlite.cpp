@@ -196,7 +196,10 @@ bool SQLiteDatabase::Verify(bilingual_str& error)
     if (!read_result.has_value()) return false;
     uint32_t app_id = static_cast<uint32_t>(read_result.value());
     uint32_t net_magic = ReadBE32(Params().MessageStart().data());
-    if (app_id != net_magic) {
+    // F-06: Accept legacy DGB2 mainnet SQLite descriptor wallets (application_id 0xfac3b6da).
+    static constexpr uint32_t LEGACY_DGB2_MAINNET_APP_ID = 0xfac3b6da;
+    const bool is_legacy_dgb2 = (Params().GetChainType() == ChainType::MAIN && app_id == LEGACY_DGB2_MAINNET_APP_ID);
+    if (app_id != net_magic && !is_legacy_dgb2) {
         error = strprintf(_("SQLiteDatabase: Unexpected application id. Expected %u, got %u"), net_magic, app_id);
         return false;
     }

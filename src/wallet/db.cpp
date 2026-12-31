@@ -134,8 +134,10 @@ bool IsSQLiteFile(const fs::path& path)
         return false;
     }
 
-    // Check the application id matches our network magic
-    return memcmp(Params().MessageStart().data(), app_id, 4) == 0;
+    // Check the application id matches our network magic (or legacy DGB2 mainnet 0xfac3b6da, F-06)
+    if (memcmp(Params().MessageStart().data(), app_id, 4) == 0) return true;
+    static constexpr unsigned char LEGACY_DGB2_MAINNET_MAGIC[4] = {0xfa, 0xc3, 0xb6, 0xda};
+    return Params().GetChainType() == ChainType::MAIN && memcmp(LEGACY_DGB2_MAINNET_MAGIC, app_id, 4) == 0;
 }
 
 void ReadDatabaseArgs(const ArgsManager& args, DatabaseOptions& options)
