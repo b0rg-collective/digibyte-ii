@@ -2505,7 +2505,8 @@ void PeerManagerImpl::ProcessGetBlockData(CNode& pfrom, Peer& peer, const CInv& 
         // as the network format matches the format on disk
         std::vector<uint8_t> block_data;
         if (!m_chainman.m_blockman.ReadRawBlockFromDisk(block_data, pindex->GetBlockPos())) {
-            assert(!"cannot load block from disk");
+            LogPrintf("Cannot load block %s from disk for peer=%d\n", pindex->GetBlockHash().ToString(), pfrom.GetId());
+            return;
         }
         m_connman.PushMessage(&pfrom, msgMaker.Make(NetMsgType::BLOCK, Span{block_data}));
         // Don't set pblock as we've sent the block
@@ -2513,7 +2514,8 @@ void PeerManagerImpl::ProcessGetBlockData(CNode& pfrom, Peer& peer, const CInv& 
         // Send block from disk
         std::shared_ptr<CBlock> pblockRead = std::make_shared<CBlock>();
         if (!m_chainman.m_blockman.ReadBlockFromDisk(*pblockRead, *pindex)) {
-            assert(!"cannot load block from disk");
+            LogPrintf("Cannot load block %s from disk for peer=%d\n", pindex->GetBlockHash().ToString(), pfrom.GetId());
+            return;
         }
         pblock = pblockRead;
     }

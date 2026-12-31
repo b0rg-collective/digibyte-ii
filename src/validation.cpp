@@ -5031,10 +5031,22 @@ void ChainstateManager::LoadExternalBlockFile(
             try {
                 // locate a header
                 MessageStartChars buf;
-                blkdat.FindByte(std::byte(params.MessageStart()[0]));
+                // Accept both this chain's magic and legacy DGB2 magic (fac3b6da)
+                // so a copied DGB2 datadir can be reindexed.
+                static constexpr MessageStartChars legacy_dgb2_magic{
+                    0xfa, 0xc3, 0xb6, 0xda};
+                while (true) {
+                    const uint64_t scan_pos = blkdat.GetPos();
+                    unsigned char first{};
+                    blkdat >> first;
+                    if (first == params.MessageStart()[0] || first == legacy_dgb2_magic[0]) {
+                        blkdat.SetPos(scan_pos);
+                        break;
+                    }
+                }
                 nRewind = blkdat.GetPos() + 1;
                 blkdat >> buf;
-                if (buf != params.MessageStart()) {
+                if (buf != params.MessageStart() && buf != legacy_dgb2_magic) {
                     continue;
                 }
                 // read size

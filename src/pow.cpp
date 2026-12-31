@@ -24,6 +24,22 @@ unsigned int InitialDifficulty(const Consensus::Params& params, int algo)
     return UintToArith256(it->second).GetCompact();
 }
 
+
+// DGB2's original fallback when the per-algo averaging window is not yet full.
+// Mainnet originally defined initialTarget only for Odocrypt; SHA-256D and Scrypt
+// fell back to powLimit (compact 0x1e0fffff). The 1x0 SHA-256D/Scrypt initial
+// targets (0x1c00ffff) must not be used before the split height.
+static unsigned int LegacyInitialDifficulty(const Consensus::Params& params, int algo)
+{
+    if (algo == ALGO_ODO) {
+        const auto& it = params.initialTarget.find(algo);
+        if (it != params.initialTarget.end()) {
+            return UintToArith256(it->second).GetCompact();
+        }
+    }
+    return PowLimit(params);
+}
+
 unsigned int GetNextWorkRequiredV1(const CBlockIndex* pindexLast, const Consensus::Params& params, int algo)
 {
     int nHeight = pindexLast->nHeight + 1;
@@ -129,6 +145,10 @@ unsigned int GetNextWorkRequiredV2(const CBlockIndex* pindexLast, const Consensu
     if (pindexFirst == nullptr)
     {
         LogPrintf("Use default POW Limit\n");
+        // Pre-split heights must match DGB2 exactly, including the empty-window fallback.
+        if (nNextHeight < params.nAuxpowStartHeight) {
+            return LegacyInitialDifficulty(params, algo);
+        }
         return InitialDifficulty(params, algo);
     }
 
@@ -171,8 +191,13 @@ unsigned int GetNextWorkRequiredV3(const CBlockIndex* pindexLast, const Consensu
         pindexFirst = pindexFirst->pprev;
     }
     const CBlockIndex* pindexPrevAlgo = GetLastBlockIndexForAlgo(pindexLast, params, algo);
-    if (pindexPrevAlgo == nullptr || pindexFirst == nullptr)
-        return InitialDifficulty(params, algo); // not enough blocks available
+    if (pindexPrevAlgo == nullptr || pindexFirst == nullptr) {
+        // Not enough blocks available. Pre-split: DGB2's original fallback.
+        if (pindexLast->nHeight + 1 < params.nAuxpowStartHeight) {
+            return LegacyInitialDifficulty(params, algo);
+        }
+        return InitialDifficulty(params, algo);
+    }
 
     // Limit adjustment step
     // Use medians to prevent time-warp attacks
@@ -227,6 +252,10 @@ unsigned int GetNextWorkRequiredV4(const CBlockIndex* pindexLast, const Consensu
     const CBlockIndex* pindexPrevAlgo = GetLastBlockIndexForAlgoFast(pindexLast, params, algo);
     if (pindexPrevAlgo == nullptr || pindexFirst == nullptr)
     {
+        // Pre-split: DGB2's original fallback.
+        if (pindexLast->nHeight + 1 < params.nAuxpowStartHeight) {
+            return LegacyInitialDifficulty(params, algo);
+        }
         return InitialDifficulty(params, algo);
     }
 

@@ -1142,6 +1142,19 @@ bool BlockManager::ReadBlockHeaderFromDisk(CBlockHeader& block, const CBlockInde
     return true;
 }
 
+
+// Stored block/undo records written by DigiByte-II use DGB2's network magic.
+// Nodes upgraded by copying a DGB2 datadir keep those records, so reads must
+// accept the legacy magic as well as this chain's own magic. Writes still use
+// the 1x0 magic.
+static constexpr MessageStartChars LEGACY_DGB2_STORED_MAGIC{
+    0xfa, 0xc3, 0xb6, 0xda};
+
+static bool IsAcceptedStoredBlockMagic(const MessageStartChars& magic, const MessageStartChars& expected)
+{
+    return magic == expected || magic == LEGACY_DGB2_STORED_MAGIC;
+}
+
 bool BlockManager::ReadRawBlockFromDisk(std::vector<uint8_t>& block, const FlatFilePos& pos) const
 {
     FlatFilePos hpos = pos;
@@ -1157,7 +1170,7 @@ bool BlockManager::ReadRawBlockFromDisk(std::vector<uint8_t>& block, const FlatF
 
         filein >> blk_start >> blk_size;
 
-        if (blk_start != GetParams().MessageStart()) {
+        if (!IsAcceptedStoredBlockMagic(blk_start, GetParams().MessageStart())) {
             return error("%s: Block magic mismatch for %s: %s versus expected %s", __func__, pos.ToString(),
                          HexStr(blk_start),
                          HexStr(GetParams().MessageStart()));

@@ -624,4 +624,65 @@ BOOST_AUTO_TEST_CASE(shears_two_lanes_four_lanes_and_cap)
     BOOST_CHECK(GetBlockProof(bScrAuxHigh) == GetBlockProof(bScrSoloFloor));
 }
 
+
+BOOST_AUTO_TEST_CASE(dgb2_presplit_early_difficulty_matches_history)
+{
+    const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
+    const auto& params = chainParams->GetConsensus();
+
+    // Real DGB2 mainnet headers 0..20, read-only from the Shed DGB2 node.
+    // Blocks 1..12 use bits 1e0fffff because the averaging window is not yet full
+    // and DGB2 fell back to powLimit, not the 1x0 initial target 1c00ffff.
+    struct Sample { int height; uint32_t nBits; int64_t nTime; };
+    const Sample samples[] = {
+        {0,  0x1e0ffff0, 1774396800},
+        {1,  0x1e0fffff, 1774605109},
+        {2,  0x1e0fffff, 1774605178},
+        {3,  0x1e0fffff, 1774628922},
+        {4,  0x1e0fffff, 1774628925},
+        {5,  0x1e0fffff, 1774628931},
+        {6,  0x1e0fffff, 1774628955},
+        {7,  0x1e0fffff, 1774628956},
+        {8,  0x1e0fffff, 1774628956},
+        {9,  0x1e0fffff, 1774628958},
+        {10, 0x1e0fffff, 1774628958},
+        {11, 0x1e0fffff, 1774628959},
+        {12, 0x1e0fffff, 1774628960},
+        {13, 0x1e0ccccc, 1774628964},
+        {14, 0x1e0a3d70, 1774628963},
+        {15, 0x1e083126, 1774628969},
+        {16, 0x1e068db8, 1774628975},
+        {17, 0x1e053e2c, 1774628979},
+        {18, 0x1e0431bc, 1774628980},
+        {19, 0x1e035afc, 1774628982},
+        {20, 0x1e02af30, 1774628984},
+    };
+
+    std::vector<CBlockIndex> blocks(std::size(samples));
+    for (size_t i = 0; i < std::size(samples); ++i) {
+        blocks[i].pprev = (i > 0) ? &blocks[i - 1] : nullptr;
+        blocks[i].nHeight = samples[i].height;
+        blocks[i].nTime = samples[i].nTime;
+        blocks[i].nBits = samples[i].nBits;
+        blocks[i].nVersion = BLOCK_VERSION_DEFAULT | BLOCK_VERSION_SHA256D;
+    }
+
+    BOOST_CHECK_LT(20, params.nAuxpowStartHeight);
+    BOOST_CHECK_EQUAL(params.nAuxpowStartHeight, 117758);
+    BOOST_CHECK_EQUAL(params.nSplitCheckpointHeight, 117757);
+
+    CBlockHeader hdr;
+    hdr.nVersion = BLOCK_VERSION_DEFAULT | BLOCK_VERSION_SHA256D;
+    for (size_t i = 1; i < std::size(samples); ++i) {
+        hdr.nTime = samples[i].nTime;
+        const unsigned int expected = GetNextWorkRequired(&blocks[i - 1], &hdr, params, ALGO_SHA256D);
+        BOOST_CHECK_MESSAGE(expected == samples[i].nBits,
+            strprintf("height %d expected historical bits %08x got %08x", samples[i].height, samples[i].nBits, expected));
+    }
+
+    // The new 1x0 initial target must still be used for the post-split reset.
+    BOOST_CHECK_EQUAL(InitialDifficulty(params, ALGO_SHA256D), 0x1c00ffffU);
+    BOOST_CHECK_EQUAL(UintToArith256(params.powLimit).GetCompact(), 0x1e0fffffU);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
