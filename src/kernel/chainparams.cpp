@@ -100,9 +100,9 @@ public:
         // Shears 2 Lanes + StallGuard (MIT, Shears Mining: https://git.shears.co.uk/Shears-Mining/shears-addins):
         // Active from the 1x0 split height for both SHA-256D and Scrypt (4 lanes x 120s = 30s combined).
         consensus.nLanesHeight = MAINNET_DG1_SPLIT_HEIGHT;
-        // PLACEHOLDER: v8.26.12 security hard-fork activation height (~3 days past mainnet tip 118,196 at 06:11 CT Dec 31, 2026).
-        // Lock final height at release time.
-        static constexpr int MAINNET_V82612_FORK_HEIGHT_PLACEHOLDER = 127000;
+        // PLACEHOLDER: v8.26.12 security hard-fork activation height (~1 hour / ~120 blocks past mainnet tip 118285 at 06:42 CT Dec 31, 2026).
+        // Lock final height to ~tip + 120 blocks at release time so all operator nodes can upgrade first.
+        static constexpr int MAINNET_V82612_FORK_HEIGHT_PLACEHOLDER = 118410;
         consensus.nV82612ForkHeight = MAINNET_V82612_FORK_HEIGHT_PLACEHOLDER;
         consensus.nSoloFloorBits = 0x1b03fffc;       // SHA-256D solo floor: diff 16,384 (~38-70s on 1-2 TH/s Bitaxe)
         consensus.nAuxFloorBits = 0x1b00ffff;        // SHA-256D aux floor:  diff 65,536 (4x solo; scales with merge pools)
