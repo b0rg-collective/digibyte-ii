@@ -29,16 +29,10 @@ void initialize_pdb()
     g_setup = testing_setup.get();
 }
 
-PartiallyDownloadedBlock::CheckBlockFn FuzzedCheckBlock(std::optional<BlockValidationResult> result)
-{
-    return [result](const CBlock&, BlockValidationState& state, const Consensus::Params&, bool, bool) {
-        if (result) {
-            return state.Invalid(*result);
-        }
-
-        return true;
-    };
-}
+struct FuzzedIsBlockMutated {
+    bool fail;
+    bool operator()(const CBlock&, bool) const { return fail; }
+};
 
 FUZZ_TARGET(partially_downloaded_block, .init = initialize_pdb)
 {
