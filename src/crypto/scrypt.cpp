@@ -64,7 +64,6 @@ void
 PBKDF2_SHA256(const uint8_t *passwd, size_t passwdlen, const uint8_t *salt,
     size_t saltlen, uint64_t c, uint8_t *buf, size_t dkLen)
 {
-	CHMAC_SHA256 hctx(NULL, 0);
 	size_t i;
 	uint8_t ivec[4];
 	uint8_t U[32];
@@ -83,7 +82,7 @@ PBKDF2_SHA256(const uint8_t *passwd, size_t passwdlen, const uint8_t *salt,
 		scrypt_be32enc(ivec, (uint32_t)(i + 1));
 
 		/* Compute U_1 = PRF(P, S || INT(i)). */
-		memcpy(&hctx, &PShctx, sizeof(CHMAC_SHA256));
+		CHMAC_SHA256 hctx = PShctx;
 		hctx.Write(ivec, 4);
 		hctx.Finalize(U);
 

@@ -8,6 +8,7 @@
 #include <crypto/odocrypt.h>
 #include <crypto/hkdf_sha256_32.h>
 #include <crypto/hmac_sha256.h>
+#include <crypto/scrypt.h>
 #include <crypto/hmac_sha512.h>
 #include <crypto/poly1305.h>
 #include <crypto/ripemd160.h>
@@ -1322,6 +1323,21 @@ BOOST_AUTO_TEST_CASE(odo_testvector)
     TestOdo(0xD59, "Mora labelled me Unknown Sample, which the overseer translated as Odo'ital......",
             "a7dd19a7fcdf3b7c0a8da1765553d903ff42687fe2f36c3930b82d7a68e426a90f49f1fc4b06263d"
             "cf95d70a1b436337586955ef61c976f97785da2d2c8144b6767f824d53dd518c2cfdce1e9bd74fe1");
+}
+
+
+BOOST_AUTO_TEST_CASE(scrypt_pbkdf2_no_null_memcpy_ub)
+{
+    // Regression test for UBSan nonnull-attribute UB: CHMAC_SHA256(nullptr, 0) and PBKDF2_SHA256.
+    unsigned char mac[CHMAC_SHA256::OUTPUT_SIZE];
+    CHMAC_SHA256(nullptr, 0).Finalize(mac);
+    BOOST_CHECK_EQUAL(HexStr(mac), "b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad");
+
+    char input[80] = {0};
+    char output[32] = {0};
+    scrypt_1024_1_1_256(input, output);
+    BOOST_CHECK_NE(HexStr(Span<const unsigned char>(reinterpret_cast<const unsigned char*>(output), 32)),
+                   std::string(64, '0'));
 }
 
 BOOST_AUTO_TEST_SUITE_END()
