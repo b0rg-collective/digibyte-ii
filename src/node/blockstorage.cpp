@@ -250,7 +250,7 @@ CBlockIndex* BlockManager::AddToBlockIndex(const CBlockHeader& block, CBlockInde
         memcpy(pindexNew->lastAlgoBlocks, pindexNew->pprev->lastAlgoBlocks, sizeof(pindexNew->lastAlgoBlocks));
         pindexNew->lastAlgoBlocks[pindexNew->GetAlgo()] = pindexNew;
         memcpy(pindexNew->lastLaneBlocks, pindexNew->pprev->lastLaneBlocks, sizeof(pindexNew->lastLaneBlocks));
-        const int laneIdx = CBlockIndex::GetLaneIndex(pindexNew->GetAlgo(), pindexNew->IsAuxpow());
+        const int laneIdx = CBlockIndex::GetLaneIndex(pindexNew->GetPureHeader().GetAlgo(), pindexNew->IsAuxpow());
         if (laneIdx >= 0) pindexNew->lastLaneBlocks[laneIdx] = pindexNew;
     }
     pindexNew->m_lane_cache_valid = true;
@@ -485,7 +485,7 @@ bool BlockManager::LoadBlockIndex(const std::optional<uint256>& snapshot_blockha
             memcpy(pindex->lastAlgoBlocks, pindex->pprev->lastAlgoBlocks, sizeof(pindex->lastAlgoBlocks));
             pindex->lastAlgoBlocks[pindex->GetAlgo()] = pindex;
             memcpy(pindex->lastLaneBlocks, pindex->pprev->lastLaneBlocks, sizeof(pindex->lastLaneBlocks));
-            const int laneIdx = CBlockIndex::GetLaneIndex(pindex->GetAlgo(), pindex->IsAuxpow());
+            const int laneIdx = CBlockIndex::GetLaneIndex(pindex->GetPureHeader().GetAlgo(), pindex->IsAuxpow());
             if (laneIdx >= 0) pindex->lastLaneBlocks[laneIdx] = pindex;
         }
         pindex->m_lane_cache_valid = true;
