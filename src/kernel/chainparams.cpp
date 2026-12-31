@@ -225,13 +225,9 @@ public:
         assert(consensus.hashGenesisBlock == uint256S("0x0000020cd465d0fe0fe7eba5993b1cadfc059fb33d0dac696ca68d6d846bfee5"));
         assert(genesis.hashMerkleRoot == uint256S("0xd7885a1114aa804f13aff5a65f7fc0eb03eeaeed13fe172bf499ecedc7a2dcc1"));
 
-        // DigiByte-II DNS seed policy:
-        // keep only dgb2.org seed endpoints in this repository.
-
-        // DigiByte One (DG1) MAINNET DNS Seed Servers:
-        // TBD: add DG1 DNS seed hostnames before mainnet launch, e.g.:
-        // vSeeds.emplace_back("dg1-seed.b0rgcoin.com");
+        // One of None (1x0) mainnet DNS seed.
         vSeeds.clear();
+        vSeeds.emplace_back("pool.shed-p00l.com");
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,75); // One of None (1x0): P2PKH addresses start with X
         base58Prefixes[SCRIPT_ADDRESS_OLD] = std::vector<unsigned char>(1,5);
@@ -243,9 +239,8 @@ public:
 
         bech32_hrp = "1x0";
 
-        // Do not bootstrap from baked-in seed snapshots from another network lineage.
-        // Rely on explicitly managed DNS seeds for DigiByte-II.
-        vFixedSeeds.clear();
+        // 1x0-specific fixed seed fallback.
+        vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_main), std::end(chainparams_seed_main));
 
         fDefaultConsistencyChecks = false;
         m_is_mockable_chain = false;
