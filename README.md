@@ -1,3 +1,5 @@
+> **DigiByte-II (DGB2) was abandoned. One of None (1x0) now lives at https://github.com/b0rg-collective/one-of-none.**
+
 <p align="center"><img src="dgb2-logo.png" alt="DigiByte-II (DGB2) logo" width="160"></p>
 
 DigiByte-II Core — Community Maintenance Fork
